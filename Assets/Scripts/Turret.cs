@@ -29,7 +29,7 @@ public class Turret : MonoBehaviour
 
     void Start()
     {
-        InvokeRepeating("UpdateTarget", 0f, 0.5f);
+        InvokeRepeating(nameof(UpdateTarget), 0f, 0.5f);
     }
 
     void UpdateTarget()
@@ -63,9 +63,9 @@ public class Turret : MonoBehaviour
                 if (lineRenderer.enabled)
                     lineRenderer.enabled = false;
             }
-        
-        return;
-    }
+
+            return;
+        }
 
         LockOnTarget();
 
@@ -75,7 +75,6 @@ public class Turret : MonoBehaviour
         }
         else
         {
-
             if (fireCountdown <= 0f)
             {
                 Shoot();
@@ -87,16 +86,15 @@ public class Turret : MonoBehaviour
     }
 
     void LockOnTarget()
-        {
-            Vector3 dir = target.position - transform.position;
-    if (dir.sqrMagnitude < 0.0001f) return;
-    Quaternion lookRotation = Quaternion.LookRotation(dir);
-    Vector3 rotation = Quaternion.Lerp(partToRotate.rotation, lookRotation, Time.deltaTime * turnSpeed).eulerAngles;
-    partToRotate.rotation = Quaternion.Euler(0f, rotation.y, 0f);
-        }
+    {
+        Vector3 dir = target.position - transform.position;
+        if (dir.sqrMagnitude < 0.0001f) return;
+        Quaternion lookRotation = Quaternion.LookRotation(dir);
+        Vector3 rotation = Quaternion.Lerp(partToRotate.rotation, lookRotation, Time.deltaTime * turnSpeed).eulerAngles;
+        partToRotate.rotation = Quaternion.Euler(0f, rotation.y, 0f);
+    }
 
-
-private void OnDrawGizmosSelected()
+    private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, range);
@@ -116,9 +114,8 @@ private void OnDrawGizmosSelected()
 
     void Shoot()
     {
-       GameObject bulletGO = (GameObject)Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
+        GameObject bulletGO = (GameObject)Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
         Bullet bullet = bulletGO.GetComponent<Bullet>();
-
 
         if (bullet != null)
             bullet.Seek(target);

@@ -61,3 +61,7 @@ crashlytics-build.properties
 
 # Unity local editor state
 /[Uu]ser[Ss]ettings/
+
+# .NET CI project
+ci/**/bin/
+ci/**/obj/
