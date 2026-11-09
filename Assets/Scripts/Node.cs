@@ -37,7 +37,7 @@ public class Node : MonoBehaviour
 
         if (turret != null)
         {
-            Debug.Log("Cant Build there! - TODO: Display On screen");
+            Debug.Log("Cannot build here: this node already has a turret.");
             return;
         }
 

@@ -2,9 +2,15 @@
 
 A 3D tower defence game made in Unity. Place turrets on build nodes, earn money for kills, and stop eight waves of enemies before they drain your 10 lives. The project also contains a small learned "builder" AI that can play the game for you and doubles as a balance-testing tool.
 
+## Headline result
+
+On the tested setup (30 seeds per cell, headless fixed-step simulation), the trained builder policy ties a tuned heuristic that only builds the cheap Standard turret: both win 30/30 at every enemy-health scale from x1.0 to x1.7. The trained policy is worse than that heuristic on lives at x1.5 and x1.7. The tie says more about the game than the agent: it is effectively solved by spamming the cheap turret, so the evaluation cannot show the learned agent being better. Details: [docs/evaluation.md](docs/evaluation.md) and [docs/case-study.md](docs/case-study.md).
+
+[![CI](https://github.com/GiorgosPapado/Tower-Defence/actions/workflows/ci.yml/badge.svg)](https://github.com/GiorgosPapado/Tower-Defence/actions/workflows/ci.yml)
+
 ## Demo
 
-TODO (not done yet): record a short gameplay GIF and add it here.
+Status: no gameplay GIF or recording yet; run it from source (below) to see the game.
 
 ## Features
 
@@ -103,7 +109,7 @@ Assets/Tests/EditMode/         unit tests
 Assets/Tests/PlayMode/         full-game, determinism, auto-play tests and env-gated drivers
 docs/evaluation/               calibration, training, evaluation and validity-check reports
 docs/plans/                    design plan
-legacy/                        original pre-rewrite project files
+ci/Core.Tests/                 .NET tests for the Unity-free core (run by GitHub Actions)
 ```
 
 ## Tests
@@ -116,6 +122,10 @@ Unity.exe -batchmode -nographics -projectPath <repo> -runTests -testPlatform Pla
 ```
 
 At the time of writing: EditMode 58 pass; PlayMode 10 pass, 5 env-gated skipped. One PlayMode test auto-plays a full game with the trained policy and asserts a win with lives left (an intentional regression gate for the shipped policy: it breaks on a retrain or rebalance by design).
+
+## CI
+
+`.github/workflows/ci.yml` runs `dotnet test ci/Core.Tests` (the Unity-free core: MLP policy, evolution strategy, statistics) on push and pull request. The Unity tests are not run in CI. The pre-rewrite project files that used to live in `legacy/` were removed; they remain in git history (suggested tag name: `pre-rewrite`, not created).
 
 ## License
 
