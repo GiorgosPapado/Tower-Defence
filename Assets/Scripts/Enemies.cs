@@ -11,6 +11,12 @@ public class Enemies : MonoBehaviour
     public float health = 100;
     public int value = 30;
 
+    [Tooltip("Flat damage removed from every hit (minimum MinHitDamage). Laser ticks use armor * LaserArmorFactor per second.")]
+    public float armor = 0f;
+
+    public const float MinHitDamage = 1f;
+    public const float LaserArmorFactor = 0.5f;
+
     // Remaining path length, kept up to date by EnemyMovement. Used for "First/Last" targeting.
     [HideInInspector]
     public float distanceToGoal;
@@ -74,6 +80,30 @@ public class Enemies : MonoBehaviour
         {
             Die();
         }
+    }
+
+    /// <summary>Damage after armor for one discrete hit (bullet, missile blast): flat reduction, never below 1.</summary>
+    public float EffectiveHit(float raw)
+    {
+        return Mathf.Max(MinHitDamage, raw - armor);
+    }
+
+    /// <summary>Damage per second after armor for continuous (laser) damage: reduced by armor * LaserArmorFactor, never below 1.</summary>
+    public float EffectiveDps(float dps)
+    {
+        return Mathf.Max(MinHitDamage, dps - armor * LaserArmorFactor);
+    }
+
+    /// <summary>Apply one hit through armor.</summary>
+    public void TakeHit(float raw)
+    {
+        TakeDamage(EffectiveHit(raw));
+    }
+
+    /// <summary>Apply one laser tick (dps over dt seconds) through armor.</summary>
+    public void TakeTick(float dps, float dt)
+    {
+        TakeDamage(EffectiveDps(dps) * dt);
     }
 
     /// <summary>Slow for a short time; call every frame while a slow source is active.</summary>

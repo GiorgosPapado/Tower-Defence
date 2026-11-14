@@ -47,6 +47,21 @@ public static class BuilderSpec
     public const int ObsOccupancy = ObsAfford + TypeCount;    // SlotCount flags: 1 = occupied or missing
     public const int ObsSize = ObsOccupancy + SlotCount;
 
+    /// <summary>
+    /// Stable hash (FNV-1a, 8 hex chars) of the observation/action layout: spec version, slot and type counts and every
+    /// observation offset. Stored in the policy JSON so a policy trained for another layout is rejected on load.
+    /// </summary>
+    public static string LayoutHash()
+    {
+        string s = "spec=" + SpecVersion + ";slots=" + SlotCount + ";types=" + TypeCount + ";actions=" + ActionCount
+            + ";obs=" + ObsSize + ";money=" + ObsMoney + ";lives=" + ObsLives + ";wave=" + ObsWave + ";spawning=" + ObsSpawning
+            + ";enemies=" + ObsEnemies + ";enemyHp=" + ObsEnemyHp + ";typeCounts=" + ObsTypeCounts + ";afford=" + ObsAfford
+            + ";occupancy=" + ObsOccupancy;
+        uint h = 2166136261u;
+        for (int i = 0; i < s.Length; i++) h = (h ^ s[i]) * 16777619u;
+        return h.ToString("x8");
+    }
+
     public static int Encode(int slot, int type)
     {
         return 1 + slot * TypeCount + type;

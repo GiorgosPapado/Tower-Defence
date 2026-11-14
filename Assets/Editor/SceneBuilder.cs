@@ -19,6 +19,15 @@ public static class SceneBuilder
     const float Cell = 3f;
     const string Gen = "Assets/Generated";
 
+    // ---- balance knobs (Phase 2: armor) ----
+    const float ARM_HP = 220f, ARM_SPEED = 5.5f, ARM_ARMOR = 20f;
+    const int ARM_VALUE = 30;
+    const float BOSS_HP = 2200f, BOSS_SPEED = 3.0f, BOSS_ARMOR = 28f;
+    const int BOSS_VALUE = 150;
+    const int PriceStd = 100, PriceMis = 200, PriceLas = 250;
+    const int MisDamage = 45, StdDamage = 24;
+    const int LaserDps = 52;
+
     static readonly Vector2Int[] Corners =
     {
         new Vector2Int(0, 1), new Vector2Int(10, 1), new Vector2Int(10, 4),
@@ -50,6 +59,8 @@ public static class SceneBuilder
         Material grunt = Mat("Grunt", new Color(0.85f, 0.25f, 0.25f));
         Material fast = Mat("Fast", new Color(0.95f, 0.80f, 0.20f));
         Material tank = Mat("Tank", new Color(0.45f, 0.20f, 0.60f));
+        Material armored = Mat("Armored", new Color(0.35f, 0.40f, 0.45f));
+        Material boss = Mat("Boss", new Color(0.10f, 0.10f, 0.12f));
         Material steel = Mat("Steel", new Color(0.55f, 0.58f, 0.62f));
         Material dark = Mat("Dark", new Color(0.15f, 0.16f, 0.18f));
         Material orange = Mat("Orange", new Color(0.95f, 0.50f, 0.15f));
@@ -59,18 +70,20 @@ public static class SceneBuilder
 
         // --- effects / bullets
         GameObject impact = MakeImpact(spark);
-        GameObject bulletStd = MakeBullet("Bullet", orange, 0.3f, 25, 0f, impact);
-        GameObject bulletMissile = MakeBullet("Missile", dark, 0.45f, 45, 2.6f, impact);
+        GameObject bulletStd = MakeBullet("Bullet", orange, 0.3f, StdDamage, 0f, impact);
+        GameObject bulletMissile = MakeBullet("Missile", dark, 0.45f, MisDamage, 2.6f, impact);
 
         // --- turrets
         GameObject tStd = MakeTurret("StandardTurret", steel, orange, bulletStd, 9f, 2.2f, false, 0, beam);
         GameObject tMis = MakeTurret("MissileTurret", dark, orange, bulletMissile, 12f, 0.7f, false, 0, beam);
-        GameObject tLas = MakeTurret("LaserTurret", dark, cyan, null, 8f, 1f, true, 45, beam);
+        GameObject tLas = MakeTurret("LaserTurret", dark, cyan, null, 8f, 1f, true, LaserDps, beam);
 
         // --- enemies
         Transform eGrunt = MakeEnemy("Grunt", grunt, 0.9f, 110f, 6.5f, 12);
         Transform eFast = MakeEnemy("Fast", fast, 0.7f, 60f, 12f, 17);
         Transform eTank = MakeEnemy("Tank", tank, 1.4f, 500f, 3.8f, 45);
+        Transform eArmored = MakeEnemy("Armored", armored, 1.1f, ARM_HP, ARM_SPEED, ARM_VALUE, ARM_ARMOR);
+        Transform eBoss = MakeEnemy("Boss", boss, 2.0f, BOSS_HP, BOSS_SPEED, BOSS_VALUE, BOSS_ARMOR);
 
         // --- waves
         var waves = new List<WaveDefinition>
@@ -78,11 +91,11 @@ public static class SceneBuilder
             Wave(1, G(eGrunt, 6, 0.9f)),
             Wave(2, G(eGrunt, 8, 0.8f)),
             Wave(3, G(eGrunt, 8, 0.6f), G(eFast, 4, 0.5f, 1f)),
-            Wave(4, G(eFast, 12, 0.4f)),
-            Wave(5, G(eTank, 2, 2f), G(eGrunt, 10, 0.5f, 1f)),
-            Wave(6, G(eGrunt, 12, 0.4f), G(eFast, 8, 0.4f, 1f), G(eTank, 2, 2f, 1f)),
-            Wave(7, G(eTank, 4, 1.8f), G(eFast, 12, 0.3f, 1f)),
-            Wave(8, G(eTank, 6, 1.5f), G(eGrunt, 20, 0.3f, 1f), G(eFast, 10, 0.3f, 1f)),
+            Wave(4, G(eFast, 10, 0.4f), G(eArmored, 3, 1.5f, 1f)),
+            Wave(5, G(eTank, 2, 2f), G(eGrunt, 10, 0.5f, 1f), G(eArmored, 4, 1.2f, 1f)),
+            Wave(6, G(eGrunt, 12, 0.4f), G(eArmored, 6, 1.0f, 1f), G(eTank, 2, 2f, 1f)),
+            Wave(7, G(eTank, 4, 1.8f), G(eFast, 10, 0.3f, 1f), G(eArmored, 8, 0.9f, 1f)),
+            Wave(8, G(eTank, 4, 1.5f), G(eGrunt, 14, 0.3f, 1f), G(eArmored, 8, 0.9f, 1f), G(eBoss, 1, 1f, 3f)),
         };
 
         // ================= scene =================
@@ -142,9 +155,9 @@ public static class SceneBuilder
         var shopGo = new GameObject("Shop");
         shopGo.transform.SetParent(gm.transform);
         var shop = shopGo.AddComponent<Shop>();
-        shop.standardTurret = Blueprint(shopGo.transform, "Standard", tStd, 100);
-        shop.missileLauncher = Blueprint(shopGo.transform, "Missile", tMis, 250);
-        shop.LaserLauncher = Blueprint(shopGo.transform, "Laser", tLas, 300);
+        shop.standardTurret = Blueprint(shopGo.transform, "Standard", tStd, PriceStd);
+        shop.missileLauncher = Blueprint(shopGo.transform, "Missile", tMis, PriceMis);
+        shop.LaserLauncher = Blueprint(shopGo.transform, "Laser", tLas, PriceLas);
 
         // camera + light
         var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -181,9 +194,9 @@ public static class SceneBuilder
         hud.spawner = spawner;
 
         // shop bar
-        var bStd = Btn(ui, "Standard $100", new Vector2(0.5f, 0), new Vector2(-220, 40), new Vector2(200, 60), new Color(0.25f, 0.35f, 0.5f));
-        var bMis = Btn(ui, "Missile $250", new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(200, 60), new Color(0.45f, 0.3f, 0.2f));
-        var bLas = Btn(ui, "Laser $300", new Vector2(0.5f, 0), new Vector2(220, 40), new Vector2(200, 60), new Color(0.2f, 0.45f, 0.5f));
+        var bStd = Btn(ui, "Standard $" + PriceStd, new Vector2(0.5f, 0), new Vector2(-220, 40), new Vector2(200, 60), new Color(0.25f, 0.35f, 0.5f));
+        var bMis = Btn(ui, "Missile $" + PriceMis, new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(200, 60), new Color(0.45f, 0.3f, 0.2f));
+        var bLas = Btn(ui, "Laser $" + PriceLas, new Vector2(0.5f, 0), new Vector2(220, 40), new Vector2(200, 60), new Color(0.2f, 0.45f, 0.5f));
         UnityEventTools.AddPersistentListener(bStd.onClick, new UnityAction(shop.SelectStandardTurret));
         UnityEventTools.AddPersistentListener(bMis.onClick, new UnityAction(shop.SelectAnotherTurret));
         UnityEventTools.AddPersistentListener(bLas.onClick, new UnityAction(shop.SelectLaserTurret));
@@ -354,7 +367,7 @@ public static class SceneBuilder
         return Save(root, name);
     }
 
-    static Transform MakeEnemy(string name, Material m, float scale, float hp, float speed, int value)
+    static Transform MakeEnemy(string name, Material m, float scale, float hp, float speed, int value, float armor = 0f)
     {
         var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         go.name = name;
@@ -365,6 +378,7 @@ public static class SceneBuilder
         e.health = hp;
         e.startSpeed = speed;
         e.value = value;
+        e.armor = armor;
         go.AddComponent<EnemyMovement>();
 
         // world-space health bar

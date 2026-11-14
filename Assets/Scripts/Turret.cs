@@ -102,7 +102,7 @@ public class Turret : MonoBehaviour
 
     void Laser()
     {
-        targetEnemy.TakeDamage(damageOverTime * Time.deltaTime);
+        targetEnemy.TakeTick(damageOverTime, Time.deltaTime);
         targetEnemy.Slow(slowPct);
 
         if (!lineRenderer.enabled)

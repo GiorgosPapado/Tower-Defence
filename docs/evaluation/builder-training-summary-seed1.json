@@ -1,0 +1,10 @@
+{
+  "trainedHeldOutR": 240,
+  "heuristicHeldOutR": 30,
+  "randomHeldOutR": 62.5,
+  "seed": 1,
+  "heldOutSeeds": "2000-2009",
+  "hpBand": [0.9, 1.1],
+  "bestGeneration": 18,
+  "totalWallSeconds": 3269.554
+}

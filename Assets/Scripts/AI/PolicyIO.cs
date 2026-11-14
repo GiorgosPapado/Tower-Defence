@@ -36,6 +36,8 @@ public class PolicyFile
     public string type = "mlp";
     public int formatVersion = 1;
     public int specVersion;
+    /// <summary>BuilderSpec.LayoutHash() at save time; empty in files written before the hash existed (rejected on load).</summary>
+    public string layoutHash;
     public int obsSize;
     public int hidden;
     public int actions;
@@ -64,6 +66,7 @@ public static class PolicyIO
             type = PolicyType,
             formatVersion = FormatVersion,
             specVersion = BuilderSpec.SpecVersion,
+            layoutHash = BuilderSpec.LayoutHash(),
             obsSize = policy.ObsSize,
             hidden = policy.Hidden,
             actions = policy.Actions,
@@ -95,6 +98,9 @@ public static class PolicyIO
         if (file.specVersion != BuilderSpec.SpecVersion || file.obsSize != BuilderSpec.ObsSize || file.actions != BuilderSpec.ActionCount)
             throw new FormatException("Policy was trained for a different BuilderSpec (spec " + file.specVersion
                 + ", obs " + file.obsSize + ", actions " + file.actions + ")");
+        if (file.layoutHash != BuilderSpec.LayoutHash())
+            throw new FormatException("Policy layoutHash '" + file.layoutHash + "' does not match the current BuilderSpec layout '"
+                + BuilderSpec.LayoutHash() + "'");
         if (file.hidden <= 0 || file.hidden > MaxHidden || file.weightBits.Length != MlpPolicy.ParamCount(file.obsSize, file.hidden, file.actions))
             throw new FormatException("Policy weight count does not match its dimensions");
 
