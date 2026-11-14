@@ -207,7 +207,7 @@ MonoBehaviour:
   fireRate: 1
   useLaser: 1
   lineRenderer: {fileID: 4208564454495511706}
-  damageOverTime: 45
+  damageOverTime: 52
   slowPct: 0.5
   enemyTag: Enemy
   partToRotate: {fileID: 6730766366962259636}

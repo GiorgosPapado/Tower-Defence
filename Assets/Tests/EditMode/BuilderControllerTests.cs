@@ -58,9 +58,38 @@ public class BuilderControllerTests
     public void Hostile_Hidden_Size_Is_Rejected_Without_Overflow(int hidden)
     {
         string json = "{\"type\":\"mlp\",\"formatVersion\":" + PolicyIO.FormatVersion
-            + ",\"specVersion\":" + BuilderSpec.SpecVersion + ",\"obsSize\":" + BuilderSpec.ObsSize
+            + ",\"specVersion\":" + BuilderSpec.SpecVersion + ",\"layoutHash\":\"" + BuilderSpec.LayoutHash() + "\",\"obsSize\":" + BuilderSpec.ObsSize
             + ",\"hidden\":" + hidden + ",\"actions\":" + BuilderSpec.ActionCount + ",\"weightBits\":[]}";
-        Assert.Throws<System.FormatException>(() => PolicyIO.FromJson(json));
+        var e = Assert.Throws<System.FormatException>(() => PolicyIO.FromJson(json));
+        StringAssert.Contains("weight count", e.Message);
         Assert.GreaterOrEqual(MlpPolicy.ParamCount(BuilderSpec.ObsSize, int.MaxValue, BuilderSpec.ActionCount), 0);
+    }
+
+    [Test]
+    public void Saved_Policy_Carries_The_Current_LayoutHash()
+    {
+        string json = PolicyIO.ToJson(new MlpPolicy(), null);
+        StringAssert.Contains("\"layoutHash\":\"" + BuilderSpec.LayoutHash() + "\"", json);
+        Assert.IsNotNull(PolicyIO.FromJson(json));
+    }
+
+    [Test]
+    public void Wrong_LayoutHash_Is_Rejected_And_Controller_Falls_Back_With_Warning()
+    {
+        string good = PolicyIO.ToJson(new MlpPolicy(), null);
+        string bad = good.Replace(BuilderSpec.LayoutHash(), "deadbeef");
+        Assert.AreNotEqual(good, bad);
+        var e = Assert.Throws<System.FormatException>(() => PolicyIO.FromJson(bad));
+        StringAssert.Contains("layoutHash", e.Message);
+
+        LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("layoutHash"));
+        Assert.IsInstanceOf<HeuristicPolicy>(BuilderController.ParseOrFallback(bad, "test"));
+    }
+
+    [Test]
+    public void Missing_LayoutHash_Is_Rejected()
+    {
+        string noHash = PolicyIO.ToJson(new MlpPolicy(), null).Replace("\"layoutHash\":\"" + BuilderSpec.LayoutHash() + "\",", "");
+        Assert.Throws<System.FormatException>(() => PolicyIO.FromJson(noHash));
     }
 }

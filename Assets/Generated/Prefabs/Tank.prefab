@@ -133,6 +133,7 @@ MonoBehaviour:
   speed: 0
   health: 500
   value: 45
+  armor: 0
   distanceToGoal: 0
   HealthBar: {fileID: 4924194486855537383}
 --- !u!114 &9041445225184004587

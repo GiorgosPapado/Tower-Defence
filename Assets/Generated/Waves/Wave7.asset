@@ -18,6 +18,10 @@ MonoBehaviour:
     spawnInterval: 1.8
     delayBefore: 0
   - enemyPrefab: {fileID: 1843098533736568025, guid: 9853f3a5ac20ca24bbab029ace56ac7b, type: 3}
-    count: 12
+    count: 10
     spawnInterval: 0.3
+    delayBefore: 1
+  - enemyPrefab: {fileID: 1396807375120551310, guid: 304f5e9b0a8974a44a497a38beb6423c, type: 3}
+    count: 8
+    spawnInterval: 0.9
     delayBefore: 1

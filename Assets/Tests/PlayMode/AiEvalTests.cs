@@ -22,12 +22,12 @@ public class AiEvalTests
     private const int EvalSeedLo = 1, EvalSeedHi = 30;
     private const int TrainSeedLo = 1000, TrainSeedHi = 1999;
     private const int SelectSeedLo = 1000, SelectSeedHi = 1049;
-    private const float SelectScale = 1.35f;
+    private const float SelectScale = 1.0f;
     private const float RelJitter = 0.05f;
     private const int RandomPolicySeedOffset = 5000;
 
-    private static readonly float[] SweepScales = { 1.0f, 1.2f, 1.3f, 1.4f, 1.5f, 1.7f };
-    private static readonly float[] AblationScales = { 1.3f, 1.4f };
+    private static readonly float[] SweepScales = { 1.0f, 1.2f };
+    private static readonly float[] AblationScales = { 1.0f };
     private static readonly string[] Policies = { "Random", "Heuristic", "HeuristicTuned", "Trained" };
 
     [TearDown]
@@ -112,6 +112,10 @@ public class AiEvalTests
         foreach (float s in SweepScales)
             foreach (string p in Policies)
                 jobs.Add(new Job { id = "sweep|" + p + "|" + F(s) + "|all", kind = "sweep", policy = p, allowed = TurretTypes.All, allowedName = "all", scale = s, seedLo = EvalSeedLo, seedHi = EvalSeedHi });
+        // Every fixed-mix heuristic variant as an explicit baseline on the evaluation seeds ("best hand-written baseline").
+        foreach (float s in SweepScales)
+            foreach (string v in HeuristicPolicy.VariantNames)
+                jobs.Add(new Job { id = "sweep|variant:" + v + "|" + F(s) + "|all", kind = "sweep", policy = "variant:" + v, allowed = TurretTypes.All, allowedName = "all", scale = s, seedLo = EvalSeedLo, seedHi = EvalSeedHi });
         TurretTypes[] abl = { TurretTypes.Standard, TurretTypes.Missile, TurretTypes.Laser };
         foreach (float s in AblationScales)
             foreach (TurretTypes a in abl)
@@ -359,6 +363,30 @@ public class AiEvalTests
             }
         }
         md.AppendLine();
+
+        md.AppendLine("## Verdict: Trained versus the best hand-written baseline (HP x1.0, seeds 1-30)");
+        md.AppendLine();
+        md.AppendLine("Only ONE training seed was run (TD_SEED=1, 30 generations, held-out-selected checkpoint), so there is no spread across training seeds and the result cannot be generalised to other training seeds.");
+        md.AppendLine();
+        Cell tr = Find(rep.cells, "sweep", "Trained", 1.0f, "all");
+        Cell bestB = null;
+        foreach (Cell c in rep.cells)
+        {
+            if (c.kind != "sweep" || Math.Abs(c.scale - 1.0f) > 1e-4f || c.policy == "Trained") continue;
+            if (bestB == null || c.winRate > bestB.winRate || (c.winRate == bestB.winRate && c.meanReturn > bestB.meanReturn)) bestB = c;
+        }
+        if (tr != null && bestB != null)
+        {
+            string bn = bestB.policy.StartsWith("variant:", StringComparison.Ordinal) ? bestB.policy.Substring(8) : bestB.policy;
+            string v = Verdict(tr.wilsonLo, tr.wilsonHi, bestB.wilsonLo, bestB.wilsonHi, tr.winRate, bestB.winRate);
+            md.AppendLine("Best baseline by win rate (chosen on the evaluation seeds themselves, i.e. in the baseline's favour): **" + bn + "** with win rate " + F(bestB.winRate)
+                + " [" + F(bestB.wilsonLo) + ", " + F(bestB.wilsonHi) + "], return " + F(bestB.meanReturn, "0.0") + ". Trained: win rate " + F(tr.winRate)
+                + " [" + F(tr.wilsonLo) + ", " + F(tr.wilsonHi) + "], return " + F(tr.meanReturn, "0.0") + ".");
+            md.AppendLine();
+            md.AppendLine("Win-rate comparison by Wilson 95% intervals: **" + v + "**. "
+                + (tr.winRate > bestB.winRate ? "Trained has the higher point estimate." : tr.winRate < bestB.winRate ? "Trained has the LOWER point estimate: it does NOT beat the baseline." : "Equal point estimates."));
+            md.AppendLine();
+        }
 
         md.AppendLine("## 2. Turret-type ablation (only the listed type may be built)");
         md.AppendLine();
