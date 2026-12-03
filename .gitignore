@@ -65,3 +65,8 @@ crashlytics-build.properties
 # .NET CI project
 ci/**/bin/
 ci/**/obj/
+
+# Standalone (non-Unity) CI test project: keep its csproj, ignore its build output
+!/ci/**/*.csproj
+/ci/**/bin/
+/ci/**/obj/

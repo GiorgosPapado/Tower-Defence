@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Core.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Unity-free sources, linked from the game; no UnityEngine reference. -->
+    <Compile Include="../../Assets/Scripts/AI/BuilderSpec.cs" Link="Core/BuilderSpec.cs" />
+    <Compile Include="../../Assets/Scripts/AI/IBuilderPolicy.cs" Link="Core/IBuilderPolicy.cs" />
+    <Compile Include="../../Assets/Scripts/AI/MlpPolicy.cs" Link="Core/MlpPolicy.cs" />
+    <Compile Include="../../Assets/Scripts/AI/RandomPolicy.cs" Link="Core/RandomPolicy.cs" />
+    <Compile Include="../../Assets/Scripts/AI/EvolutionStrategy.cs" Link="Core/EvolutionStrategy.cs" />
+    <Compile Include="../../Assets/Scripts/AI/EvalStats.cs" Link="Core/EvalStats.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>
