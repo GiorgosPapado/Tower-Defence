@@ -2,7 +2,7 @@
 
 Date: 2026-11-09. Work was stopped by request after training seed 1. The evaluation on seeds 1-30 was started and killed before it finished, so **there are no results for the new game yet**.
 
-Committed baseline: `a727b2c` (legacy removed, core CI project, case study, plan). Everything below is **uncommitted** in the working tree.
+Committed baseline: `00d4288` (legacy removed, core CI project, case study, plan). Everything below is **uncommitted** in the working tree.
 
 ## What changed
 
