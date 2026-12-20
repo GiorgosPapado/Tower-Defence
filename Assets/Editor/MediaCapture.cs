@@ -24,6 +24,7 @@ public static class MediaCapture
         public float along;       // how far down the path the front of the group is, 0..1
         public bool boss, hud, build;
         public string panel;       // a modal to open
+        public string lead;        // the enemy type at the front
         public bool title;         // the title scene, as saved
         public Vector3 camera;    // offset from the leading enemy; zero keeps the game camera
         public float pitch, fov;
@@ -42,11 +43,19 @@ public static class MediaCapture
     static int width = Width, height = Height;
     static readonly Vector2Int[] UiSizes = { new Vector2Int(1280, 720), new Vector2Int(1920, 1080), new Vector2Int(2560, 1080) };
 
-    /// <summary>The HUD at three window sizes (16:9 twice and 21:9) plus the pause and end cards, into docs/media/ui.</summary>
+    // Earlier captures under docs/media are kept, so new ones go to their own folder unless TD_SHOT_DIR says otherwise.
+    static string OutputDir()
+    {
+        string dir = Environment.GetEnvironmentVariable("TD_SHOT_DIR");
+        if (string.IsNullOrEmpty(dir)) dir = "docs/media/phase6";
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    /// <summary>The HUD at three window sizes (16:9 twice and 21:9) plus the pause and end cards.</summary>
     public static void CaptureUi()
     {
-        const string dir = "docs/media/ui";
-        Directory.CreateDirectory(dir);
+        string dir = OutputDir();
         foreach (Vector2Int size in UiSizes)
         {
             width = size.x;
@@ -63,14 +72,40 @@ public static class MediaCapture
                 dir + "/" + panel.ToLowerInvariant() + ".png");
     }
 
-    /// <summary>The title screen and its credits, into docs/media/ui.</summary>
+    /// <summary>The title screen and its credits.</summary>
     public static void CaptureTitle()
     {
-        const string dir = "docs/media/ui";
-        Directory.CreateDirectory(dir);
+        string dir = OutputDir();
         Render(new Shot { name = "title", title = true, hud = true }, dir + "/title.png");
         Render(new Shot { name = "credits", title = true, hud = true, panel = "CreditsPanel" }, dir + "/credits.png");
         Render(new Shot { name = "howto", title = true, hud = true, panel = "HowToPanel" }, dir + "/howto.png");
+    }
+
+    /// <summary>Close views without the HUD, at the nearest zoom a player can reach (CameraController), into
+    /// docs/media/closeups or TD_SHOT_DIR.</summary>
+    public static void CaptureCloseups()
+    {
+        string dir = Environment.GetEnvironmentVariable("TD_SHOT_DIR");
+        if (string.IsNullOrEmpty(dir)) dir = "docs/media/closeups";
+        Directory.CreateDirectory(dir);
+        var shots = new[]
+        {
+            Close("turrets", null, 37, 0.3f, 11f),
+            Close("grunt", "Grunt", 12, 0.45f, 8f),
+            Close("fast", "Fast", 17, 0.55f, 8f),
+            Close("tank", "Tank", 29, 0.7f, 10f),
+            Close("armored", "Armored", 31, 0.2f, 8f),
+            Close("boss", "Boss", 41, 0.83f, 13f),
+        };
+        foreach (Shot shot in shots) Render(shot, dir + "/" + shot.name + ".png");
+    }
+
+    static Shot Close(string name, string lead, int seed, float along, float distance)
+    {
+        const float pitch = 48f;
+        float rad = pitch * Mathf.Deg2Rad;
+        return new Shot { name = name, lead = lead, seed = seed, turrets = 14, enemies = 10, along = along, pitch = pitch,
+            fov = 45f, camera = new Vector3(0f, Mathf.Sin(rad), -Mathf.Cos(rad)) * distance };
     }
 
     // Shows the placement preview, an info panel and a toast, which normally need a pointer.
@@ -151,9 +186,7 @@ public static class MediaCapture
             EditorApplication.Exit(1);
             return;
         }
-        string dir = Environment.GetEnvironmentVariable("TD_SHOT_DIR");
-        if (string.IsNullOrEmpty(dir)) dir = "docs/media/mock";
-        Directory.CreateDirectory(dir);
+        string dir = OutputDir();
         foreach (Shot shot in Shots) Render(shot, dir + "/" + shot.name + ".png");
     }
 
@@ -168,6 +201,9 @@ public static class MediaCapture
             cam.fieldOfView = shot.fov;
         }
         Vector3 front = shot.title ? Vector3.zero : Dress(shot, cam);
+        if (!shot.title && !shot.hud)   // as in photo mode, a picture without the HUD has no health bars either
+            foreach (Canvas bar in UnityEngine.Object.FindObjectsByType<Canvas>())
+                if (bar.renderMode == RenderMode.WorldSpace) bar.enabled = false;
         if (shot.camera != Vector3.zero) cam.transform.position = front + shot.camera;
 
         if (shot.build) ShowBuildState();
@@ -242,6 +278,7 @@ public static class MediaCapture
             float d = shot.along * total - i * 2.7f;
             if (d < 0f) break;
             string name = shot.boss && i == 0 ? "Boss" : mix[(i + shot.seed) % mix.Length];
+            if (shot.lead != null && i == 0) name = shot.lead;
             GameObject enemy = Place(path, d, name, cam, i);
             if (front == null) front = enemy.transform;
         }
