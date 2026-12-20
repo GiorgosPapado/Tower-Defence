@@ -157,4 +157,4 @@ At the last full run (2026-12-20): EditMode 78 pass, 1 skipped; PlayMode 26 pass
 
 Models by [Kenney](https://kenney.nl) and [Quaternius](https://quaternius.com), all CC0; sound effects and music are synthesised by the project. Asset register: [docs/third-party-assets.md](docs/third-party-assets.md).
 
-MIT, see [LICENSE](LICENSE). The MIT licence covers the original code only; third-party assets are under their own licences, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+All rights reserved, see [LICENSE](LICENSE). The source is public to view only; it may not be used, copied or redistributed without written permission. Third-party assets are under their own licences, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
