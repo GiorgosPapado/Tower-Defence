@@ -40,6 +40,8 @@ public class BuildManager : MonoBehaviour
 
        GameObject turret = (GameObject)Instantiate(turretToBuild.prefab, node.GetBuildPosition(), Quaternion.identity);
        node.turret = turret;
+       GameEvents.RaiseTurretBuilt(turret);
+       GameEvents.RaiseMoneyChanged(PlayerStats.Money);
 
         Debug.Log("Turret built! € Money left:" + PlayerStats.Money);
     }

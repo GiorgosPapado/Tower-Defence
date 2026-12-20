@@ -7,8 +7,12 @@ using UnityEngine.Rendering;
 /// </summary>
 public static class Presentation
 {
+
+    /// <summary>Lets a test run the presentation code in batch mode. Set it before the scene loads and reset it.</summary>
+    public static bool ForceOn;
+
     public static bool Active
     {
-        get { return !Application.isBatchMode && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null; }
+        get { return ForceOn || (!Application.isBatchMode && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null); }
     }
 }

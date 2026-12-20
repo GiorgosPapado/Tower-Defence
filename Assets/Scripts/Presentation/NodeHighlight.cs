@@ -8,6 +8,7 @@ using UnityEngine;
 public class NodeHighlight : MonoBehaviour
 {
     public Renderer marker;
+    public Renderer ring;
     public Material allowed;
     public Material denied;
 
@@ -29,5 +30,8 @@ public class NodeHighlight : MonoBehaviour
         bool no = tint == node.notEnoughMoneyColor;
         marker.enabled = ok || no;
         if (marker.enabled) marker.sharedMaterial = ok ? allowed : denied;
+        if (ring == null) return;
+        ring.enabled = marker.enabled;
+        if (ring.enabled) ring.sharedMaterial = marker.sharedMaterial;
     }
 }

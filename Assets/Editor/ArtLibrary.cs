@@ -88,8 +88,9 @@ public static class ArtLibrary
         bool rigged = Path.GetFileName(path).StartsWith("Enemy_");
         var animation = rigged ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
         if (importer.animationType == animation && !importer.importCameras && !importer.addCollider
-            && (!rigged || importer.clipAnimations.Length > 0))
+            && importer.generateMeshLods && (!rigged || importer.clipAnimations.Length > 0))
             return;
+        importer.generateMeshLods = true;   // reduced index ranges, used to stay inside the triangle budget
         importer.importCameras = false;
         importer.importLights = false;
         importer.addCollider = false;
@@ -118,8 +119,22 @@ public static class ArtLibrary
             for (int i = 0; i < mats.Length; i++)
                 mats[i] = ModelMaterial(mats[i] != null ? mats[i].name : "");
             r.sharedMaterials = mats;
+            var skinned = r as SkinnedMeshRenderer;
+            Mesh mesh = skinned != null ? skinned.sharedMesh
+                : r.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
+            if (mesh != null && mesh.lodCount > 1)
+                r.forceMeshLod = (short)Mathf.Min(Detail(role), mesh.lodCount - 1);
         }
         return go;
+    }
+
+    // How far each model is simplified (0 is the full mesh, each step roughly halves it). Small on screen goes further.
+    static int Detail(string role)
+    {
+        if (role.EndsWith(".gun")) return 3;
+        if (role.StartsWith("prop.") || role == "enemy.grunt" || role == "enemy.armored") return 2;
+        if (role.StartsWith("enemy.")) return 1;
+        return role.StartsWith("decor.pine") || role.StartsWith("decor.deadtree") ? 1 : 0;
     }
 
     /// <summary>The looping controller for an enemy model: its walk clip, or idle for the flying drone.</summary>
@@ -155,11 +170,11 @@ public static class ArtLibrary
         switch (slot)
         {
             case "MI_Enemies":
-                m = Lit("Enemies", new Color(0.50f, 0.52f, 0.60f),Tex(s + "T_Enemies_BaseColor.png"), Tex(s + "T_Enemies_Normal.png"));
+                m = Lit("Enemies", new Color(0.68f, 0.70f, 0.78f), Tex(s + "T_Enemies_BaseColor.png"), Tex(s + "T_Enemies_Normal.png"));
                 Emit(m, new Color(4f, 0.9f, 0.3f), Tex(s + "T_Enemies_Emissive.png"));
                 break;
             case "MI_Enemies_Large":
-                m = Lit("EnemiesLarge", new Color(0.58f, 0.66f, 0.80f),Tex(s + "T_Enemies_Large_BaseColor.png"),
+                m = Lit("EnemiesLarge", new Color(0.70f, 0.78f, 0.94f), Tex(s + "T_Enemies_Large_BaseColor.png"),
                     Tex(s + "T_Enemies_Large_Normal.png"));
                 Emit(m, new Color(4f, 0.5f, 0.2f), Tex(s + "T_Enemies_Large_Emissive.png"));
                 break;
@@ -385,6 +400,27 @@ public static class ArtLibrary
             Tri(new Vector3(0f, 1f, 0f), At(i, 1f), At(i + 1, 1f));
         }
         return SaveMesh("prism" + sides + "_" + Mathf.RoundToInt(taper * 100f), v, t, uv);
+    }
+
+    /// <summary>A flat polygon outline of outer radius 0.5, facing up.</summary>
+    public static Mesh Ring(int sides, float inner)
+    {
+        var v = new List<Vector3>();
+        var t = new List<int>();
+        var uv = new List<Vector2>();
+        for (int i = 0; i < sides; i++)
+        {
+            float a = (i + 0.5f) * Mathf.PI * 2f / sides;
+            var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+            v.Add(dir * 0.5f);
+            v.Add(dir * (0.5f * inner));
+            // the middle of the soft dot texture, so the outline is solid
+            uv.Add(new Vector2(0.5f, 0.6f));
+            uv.Add(new Vector2(0.5f, 0.5f));
+            int o = i * 2, n = (i + 1) % sides * 2;
+            t.AddRange(new[] { o, n, n + 1, o, n + 1, o + 1 });
+        }
+        return SaveMesh("ring" + sides + "_" + Mathf.RoundToInt(inner * 100f), v, t, uv);
     }
 
     /// <summary>A unit square lying on the ground, facing up.</summary>

@@ -119,5 +119,7 @@ public class Turret : MonoBehaviour
 
         if (bullet != null)
             bullet.Seek(target);
+
+        GameEvents.RaiseShotFired(this);
     }
 }

@@ -79,9 +79,10 @@ public static class SceneBuilder
         ArtLibrary.Emit(dark, new Color(1.6f, 0.2f, 0.05f));   // missiles glow like a hot exhaust
 
         // --- effects / bullets
-        GameObject impact = MakeImpact(spark);
+        GameObject impact = MakeImpact(spark, "Impact", false);
+        GameObject blast = MakeImpact(spark, "Explosion", true);
         GameObject bulletStd = MakeBullet("Bullet", orange, 0.3f, StdDamage, 0f, impact);
-        GameObject bulletMissile = MakeBullet("Missile", dark, 0.45f, MisDamage, 2.6f, impact);
+        GameObject bulletMissile = MakeBullet("Missile", dark, 0.45f, MisDamage, 2.6f, blast);
 
         // --- turrets
         GameObject tStd = MakeTurret("StandardTurret", steel, orange, bulletStd, 9f, 2.2f, false, 0, beam);
@@ -181,6 +182,7 @@ public static class SceneBuilder
         var light = new GameObject("Directional Light").AddComponent<Light>();
         light.type = LightType.Directional;
         ArtAssembler.Light(cam, light);
+        ArtEffects.Director();
 
         // ================= UI =================
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
@@ -306,9 +308,9 @@ public static class SceneBuilder
         return prefab;
     }
 
-    static GameObject MakeImpact(Material m)
+    static GameObject MakeImpact(Material m, string name, bool explosive)
     {
-        var go = new GameObject("Impact");
+        var go = new GameObject(name);
         var ps = go.AddComponent<ParticleSystem>();
         var main = ps.main;
         main.loop = false;
@@ -325,7 +327,8 @@ public static class SceneBuilder
         sh.shapeType = ParticleSystemShapeType.Sphere;
         sh.radius = 0.2f;
         go.GetComponent<ParticleSystemRenderer>().sharedMaterial = m;
-        return Save(go, "Impact");
+        ArtEffects.DressImpact(go, explosive);
+        return Save(go, name);
     }
 
     static GameObject MakeBullet(string name, Material m, float scale, int damage, float radius, GameObject impact)
@@ -335,6 +338,7 @@ public static class SceneBuilder
         b.damage = damage;
         b.explosionRadius = radius;
         b.impactEffect = impact;
+        ArtEffects.DressBullet(go, radius > 0f);
         return Save(go, name);
     }
 
@@ -401,8 +405,8 @@ public static class SceneBuilder
         cgo.transform.SetParent(go.transform, false);
         cgo.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
         var rt = cgo.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(100, 12);
-        cgo.transform.localPosition = new Vector3(0, 1.7f, 0);
+        rt.sizeDelta = new Vector2(100, 9);
+        cgo.transform.localPosition = new Vector3(0, 2.0f, 0);
         cgo.transform.localScale = Vector3.one * (1.6f / 100f / scale);
         cgo.AddComponent<Billboard>();
 
@@ -412,7 +416,10 @@ public static class SceneBuilder
         Stretch(bg.GetComponent<RectTransform>());
         var bgImg = bg.GetComponent<Image>();
         bgImg.sprite = sprite;
-        bgImg.color = new Color(0, 0, 0, 0.85f);
+        bgImg.color = new Color(0.02f, 0.025f, 0.04f, 0.9f);
+        var frame = bg.GetComponent<RectTransform>();
+        frame.offsetMin = new Vector2(-2.5f, -2.5f);
+        frame.offsetMax = new Vector2(2.5f, 2.5f);
 
         var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
         fill.transform.SetParent(cgo.transform, false);
@@ -424,6 +431,7 @@ public static class SceneBuilder
         fillImg.fillAmount = 1f;
         fillImg.color = new Color(0.25f, 0.9f, 0.3f);
         e.HealthBar = fillImg;
+        cgo.AddComponent<HealthBarStyle>().fill = fillImg;
 
         return Save(go, name).transform;
     }
