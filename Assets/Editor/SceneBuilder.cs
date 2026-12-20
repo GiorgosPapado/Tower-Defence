@@ -51,6 +51,7 @@ public static class SceneBuilder
         foreach (string f in new[] { "Generated", "Generated/Materials", "Generated/Prefabs", "Generated/Waves", "Scenes" })
             Directory.CreateDirectory(Path.Combine("Assets", f));
         AssetDatabase.Refresh();
+        ArtAssembler.EnsurePipeline();
 
         // --- materials
         Material grass = Mat("Grass", new Color(0.30f, 0.50f, 0.28f));
@@ -65,8 +66,8 @@ public static class SceneBuilder
         Material dark = Mat("Dark", new Color(0.15f, 0.16f, 0.18f));
         Material orange = Mat("Orange", new Color(0.95f, 0.50f, 0.15f));
         Material cyan = Mat("Cyan", new Color(0.2f, 0.85f, 0.95f));
-        Material spark = Mat("Spark", new Color(1f, 0.85f, 0.4f), "Sprites/Default");
-        Material beam = Mat("Beam", new Color(0.3f, 0.9f, 1f), "Sprites/Default");
+        Material spark = Mat("Spark", new Color(1f, 0.85f, 0.4f), ArtAssembler.EffectShader);
+        Material beam = Mat("Beam", new Color(0.3f, 0.9f, 1f), ArtAssembler.EffectShader);
 
         // --- effects / bullets
         GameObject impact = MakeImpact(spark);
@@ -172,7 +173,8 @@ public static class SceneBuilder
         var light = new GameObject("Directional Light").AddComponent<Light>();
         light.type = LightType.Directional;
         light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-        light.intensity = 1.1f;
+        light.intensity = 2f;   // linear colour space: matches the brightness of the earlier gamma scene
+        ArtAssembler.AddPostProcessing(cam);
 
         // ================= UI =================
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
@@ -270,7 +272,7 @@ public static class SceneBuilder
     }
 
     // ---------- asset helpers ----------
-    static Material Mat(string name, Color c, string shader = "Standard")
+    static Material Mat(string name, Color c, string shader = ArtAssembler.OpaqueShader)
     {
         var m = new Material(Shader.Find(shader)) { color = c };
         AssetDatabase.CreateAsset(m, Gen + "/Materials/" + name + ".mat");
