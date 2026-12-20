@@ -30,6 +30,22 @@ These are single test runs, not an evaluation of the policy.
 
 The +10% limit is 1.62 s inside the full suite. Compare like with like: the two ways of running differ by more than 10%, and the full-suite value is a single run.
 
+## Phase 1: WebGL size, Built-in against URP
+
+Measured 2026-12-20, Unity 6000.6.8f1, URP 17.6.0, one build each of the same one-scene game with `WebGLBuilder.Build` (Gzip with decompression fallback, data caching off). Total of all output files.
+
+| Build | wasm | data | Total bytes |
+|---|---|---|---|
+| Built-in, Gamma | 7,696,507 | 2,532,976 | 10,366,005 |
+| URP, Linear | 9,161,833 | 3,672,873 | 12,971,391 |
+| Delta | +1,465,326 | +1,139,897 | **+2,605,386** (2.6 MB) |
+
+The delta is under the 4 MB gate and the total is under the 15 MB budget, but above the 10 MB stretch goal. The URP per-file list is in [build-size.md](../media/build-size.md). The builds were not opened in a browser.
+
+Screenshots of the same dressed scene: [Built-in](../media/phase1/before-builtin.png), [URP](../media/phase1/after-urp.png). The capture renders the UI through the camera, so tone mapping dims it; in the game the overlay UI is not tone mapped.
+
+No EditMode, PlayMode or `dotnet test` run was made for Phase 1 (user instruction: tests run after Phases 3, 6 and 7).
+
 ## Goldens
 
 | File | Pins | Record test |
