@@ -301,7 +301,7 @@ public static class UiBuilder
         Transform shade = card.transform.parent;
         shade.SetAsLastSibling();
         var body = Label(card.transform, "Body", "A small neural network learned where and what to build by playing "
-            + "an earlier version of this game many times in simulation.\n\nIt sees the board, the wave and your money, and uses the same "
+            + "this game many times in simulation.\n\nIt sees the board, the wave and your money, and uses the same "
             + "turrets at the same prices as you.\n\nSwitch it on at any time (B) and watch it play.", 22, Theme.Muted, Top,
             new Vector2(0f, -124f), new Vector2(624f, 180f), TextAlignmentOptions.TopLeft);
         body.textWrappingMode = TextWrappingModes.Normal;
