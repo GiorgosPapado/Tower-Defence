@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2a376e91cdc43a47a7465f9b7c43870, type: 3}
+  m_Name: ArtCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::ArtCatalog
+  entries:
+  - role: turret.std.gun
+    model: {fileID: 919132149155446097, guid: d45ad538aa530b747b81e8725892c4e0, type: 3}
+  - role: turret.las.gun
+    model: {fileID: 919132149155446097, guid: 70d496520a3d7894fbf2fd80e97c852b, type: 3}
+  - role: enemy.grunt
+    model: {fileID: 919132149155446097, guid: 94391969b14138e4ca0b743b9b50da14, type: 3}
+  - role: enemy.fast
+    model: {fileID: 919132149155446097, guid: 6b75a8ed0b4133c4ea6f69d0935b6ca3, type: 3}
+  - role: enemy.tank
+    model: {fileID: 919132149155446097, guid: 4929367fbb4c4b04ba0b1f8ba859ec51, type: 3}
+  - role: enemy.armored
+    model: {fileID: 919132149155446097, guid: 94391969b14138e4ca0b743b9b50da14, type: 3}
+  - role: enemy.boss
+    model: {fileID: 919132149155446097, guid: 4929367fbb4c4b04ba0b1f8ba859ec51, type: 3}
+  - role: prop.barrel
+    model: {fileID: 919132149155446097, guid: 33e283c7ea363324a81be3d7183e7de4, type: 3}
+  - role: prop.crate
+    model: {fileID: 919132149155446097, guid: 3a502dd9d231ad5488102afe1ab48f9b, type: 3}
+  - role: prop.cratelarge
+    model: {fileID: 919132149155446097, guid: 8e238790470d0c649864c4a028fe967c, type: 3}
+  - role: prop.dish
+    model: {fileID: 919132149155446097, guid: 7252168c921c618458cf529c83e83294, type: 3}
+  - role: prop.mine
+    model: {fileID: 919132149155446097, guid: fcc31ff28d806794da33cdf0702840e2, type: 3}
+  - role: decor.deadtree1
+    model: {fileID: 919132149155446097, guid: 90fecf72fe654f547bb5f99a0550986c, type: 3}
+  - role: decor.deadtree2
+    model: {fileID: 919132149155446097, guid: f4398a95bb4d1d14a958dcdb0f3b3e47, type: 3}
+  - role: decor.deadtree3
+    model: {fileID: 919132149155446097, guid: 487a3bfb2fb837449aca0b2b76202d2d, type: 3}
+  - role: decor.pine1
+    model: {fileID: 919132149155446097, guid: de5a05ddd93ef5c4d9f9f547dbda538b, type: 3}
+  - role: decor.pine2
+    model: {fileID: 919132149155446097, guid: 4abee12aae8734f46b54372e9aa49c7c, type: 3}
+  - role: decor.rock1
+    model: {fileID: 919132149155446097, guid: b1bb86c6febda9649b5bb6e63fae1c24, type: 3}
+  - role: decor.rock2
+    model: {fileID: 919132149155446097, guid: 9d0776250457d35419e39e93b8130382, type: 3}
+  - role: decor.rock3
+    model: {fileID: 919132149155446097, guid: 71f658cbef8155342952537d03abc7c0, type: 3}
+  - role: decor.pebble1
+    model: {fileID: 919132149155446097, guid: 5407824c448818842b48c63578d36f88, type: 3}
+  - role: decor.pebble2
+    model: {fileID: 919132149155446097, guid: b18c8cdf6754f4b4194f3a11147fe23d, type: 3}
+  - role: decor.grass1
+    model: {fileID: 919132149155446097, guid: c5dde74922f8d0b4e81131f69d4ffae5, type: 3}
+  - role: decor.grass2
+    model: {fileID: 919132149155446097, guid: 969bf8dd3944200428153a2a7acd9c3f, type: 3}
+  - role: decor.crystal1
+    model: {fileID: 919132149155446097, guid: 9f37face8eaf2f44395ff40f6d839e60, type: 3}
+  - role: decor.crystal2
+    model: {fileID: 919132149155446097, guid: b52efc8a89f3cba439c49d6fad37ca4d, type: 3}

@@ -1,33 +1,74 @@
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Renders the saved Main scene, dressed with a few turrets, enemies and effects, to a PNG.
+/// Renders four seeded views of the saved Main scene, dressed with turrets, enemies and effects, to PNG files.
 /// Nothing is saved back to the scene. Needs a graphics device (no -nographics).
-/// Run: Unity -batchmode -quit -executeMethod MediaCapture.Capture, with TD_SHOT=path.png
+/// Run: Unity -batchmode -quit -executeMethod MediaCapture.Capture, with TD_SHOT_DIR=folder
 /// </summary>
 public static class MediaCapture
 {
     const int Width = 1920, Height = 1080;
     const string Prefabs = "Assets/Generated/Prefabs/";
+    static readonly string[] Turrets = { "StandardTurret", "MissileTurret", "LaserTurret" };
+
+    class Shot
+    {
+        public string name;
+        public int seed, turrets, enemies;
+        public float along;       // how far down the path the front of the group is, 0..1
+        public bool boss, hud;
+        public Vector3 camera;    // offset from the leading enemy; zero keeps the game camera
+        public float pitch, fov;
+    }
+
+    static readonly Shot[] Shots =
+    {
+        new Shot { name = "01-overview", seed = 11, turrets = 9, enemies = 12, along = 0.42f, hud = true },
+        new Shot { name = "02-battle", seed = 23, turrets = 14, enemies = 16, along = 0.62f, boss = true, hud = true },
+        new Shot { name = "03-turrets", seed = 37, turrets = 14, enemies = 14, along = 0.3f,
+            camera = new Vector3(-4f, 13f, -11f), pitch = 49f, fov = 42f },
+        new Shot { name = "04-boss", seed = 41, turrets = 14, enemies = 10, along = 0.83f, boss = true,
+            camera = new Vector3(3f, 11f, -10f), pitch = 45f, fov = 42f },
+    };
 
     public static void Capture()
     {
-        string path = Environment.GetEnvironmentVariable("TD_SHOT");
-        if (string.IsNullOrEmpty(path)) path = "docs/media/screenshot.png";
+        if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+        {
+            Debug.LogError("CAPTURE FAILED: no graphics device (run without -nographics)");
+            EditorApplication.Exit(1);
+            return;
+        }
+        string dir = Environment.GetEnvironmentVariable("TD_SHOT_DIR");
+        if (string.IsNullOrEmpty(dir)) dir = "docs/media/mock";
+        Directory.CreateDirectory(dir);
+        foreach (Shot shot in Shots) Render(shot, dir + "/" + shot.name + ".png");
+    }
 
+    static void Render(Shot shot, string path)
+    {
         EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+        UnityEngine.Random.InitState(shot.seed);
         Camera cam = Camera.main;
-        Dress(cam);
+        if (shot.camera != Vector3.zero)
+        {
+            cam.transform.rotation = Quaternion.Euler(shot.pitch, 0f, 0f);
+            cam.fieldOfView = shot.fov;
+        }
+        Vector3 front = Dress(shot, cam);
+        if (shot.camera != Vector3.zero) cam.transform.position = front + shot.camera;
 
         // Overlay canvases are not part of a camera render.
         foreach (Canvas c in UnityEngine.Object.FindObjectsByType<Canvas>())
         {
             if (c.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+            c.enabled = shot.hud;
             c.renderMode = RenderMode.ScreenSpaceCamera;
             c.worldCamera = cam;
             c.planeDistance = 1f;
@@ -54,46 +95,96 @@ public static class MediaCapture
         RenderTexture.active = null;
         cam.targetTexture = null;
 
-        int magenta = 0;
-        foreach (Color32 p in tex.GetPixels32())
-            if (p.r > 240 && p.g < 15 && p.b > 240) magenta++;
-
-        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        int magenta = tex.GetPixels32().Count(p => p.r > 240 && p.g < 15 && p.b > 240);
         File.WriteAllBytes(path, tex.EncodeToPNG());
         Debug.Log("CAPTURE OK: " + path + " magenta pixels=" + magenta + " colorSpace=" + QualitySettings.activeColorSpace
-            + " pipeline=" + (GraphicsSettings.currentRenderPipeline != null ? GraphicsSettings.currentRenderPipeline.name : "Built-in"));
+            + " pipeline=" + (GraphicsSettings.currentRenderPipeline != null ? GraphicsSettings.currentRenderPipeline.name : "Built-in")
+            + " triangles in scene=" + Triangles());
     }
 
-    static void Dress(Camera cam)
+    static long Triangles()
     {
-        Transform nodes = GameObject.Find("Nodes").transform;
-        string[] turrets = { "StandardTurret", "MissileTurret", "LaserTurret" };
-        for (int i = 0; i < 9; i++)
-            Spawn(turrets[i % 3], nodes.GetChild(i * nodes.childCount / 9).GetComponent<Node>().GetBuildPosition());
+        long total = 0;
+        foreach (MeshFilter f in UnityEngine.Object.FindObjectsByType<MeshFilter>())
+            if (f.sharedMesh != null) total += f.sharedMesh.triangles.Length / 3;
+        foreach (SkinnedMeshRenderer s in UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>())
+            total += s.sharedMesh.triangles.Length / 3;
+        return total;
+    }
 
-        Transform path = GameObject.Find("WayPoints").transform;
-        string[] enemies = { "Grunt", "Fast", "Tank", "Armored", "Boss" };
-        GameObject last = null;
-        for (int i = 0; i < enemies.Length; i++)
+    static Vector3 Dress(Shot shot, Camera cam)
+    {
+        Transform[] path = GameObject.Find("WayPoints").transform.Cast<Transform>().ToArray();
+        float total = 0f;
+        for (int i = 1; i < path.Length; i++) total += Vector3.Distance(path[i - 1].position, path[i].position);
+
+        Transform front = null;
+        string[] mix = { "Grunt", "Fast", "Grunt", "Armored", "Tank", "Grunt", "Fast" };
+        for (int i = 0; i < shot.enemies; i++)
         {
-            last = Spawn(enemies[i], Vector3.Lerp(path.GetChild(0).position, path.GetChild(1).position, 0.15f + i * 0.17f));
-            last.transform.Find("HealthBar").rotation = cam.transform.rotation;
+            float d = shot.along * total - i * 2.7f;
+            if (d < 0f) break;
+            string name = shot.boss && i == 0 ? "Boss" : mix[(i + shot.seed) % mix.Length];
+            GameObject enemy = Place(path, d, name, cam, i);
+            if (front == null) front = enemy.transform;
         }
 
-        foreach (LineRenderer lr in UnityEngine.Object.FindObjectsByType<LineRenderer>())
-        {
-            lr.enabled = true;
-            lr.SetPosition(0, lr.transform.parent.position + Vector3.up * 0.7f);
-            lr.SetPosition(1, last.transform.position);
-        }
+        Node[] nodes = UnityEngine.Object.FindObjectsByType<Node>()
+            .OrderBy(n => n.transform.position.x).ThenBy(n => n.transform.position.z)
+            .OrderBy(n => Vector3.Distance(n.transform.position, front.position) + UnityEngine.Random.value * 14f).ToArray();
+        for (int i = 0; i < Mathf.Min(shot.turrets, nodes.Length); i++)
+            Aim(Spawn(Turrets[(i + shot.seed) % 3], nodes[i].GetBuildPosition()), i);
+        return front.position;
+    }
 
-        foreach (float x in new[] { 0.3f, 0.6f, 0.9f })
+    static GameObject Place(Transform[] path, float distance, string name, Camera cam, int index)
+    {
+        int leg = 1;
+        while (leg < path.Length - 1 && distance > Vector3.Distance(path[leg - 1].position, path[leg].position))
         {
-            var spark = Spawn("Impact", Vector3.Lerp(path.GetChild(1).position, path.GetChild(2).position, x) + Vector3.up);
-            spark.GetComponent<ParticleSystem>().Simulate(0.15f);
+            distance -= Vector3.Distance(path[leg - 1].position, path[leg].position);
+            leg++;
         }
-        Spawn("Bullet", path.GetChild(2).position + Vector3.up * 1.5f);
-        Spawn("Missile", path.GetChild(3).position + Vector3.up * 1.5f);
+        Vector3 dir = (path[leg].position - path[leg - 1].position).normalized;
+        GameObject go = Spawn(name, path[leg - 1].position + dir * distance);
+        go.transform.Find("HealthBar").rotation = cam.transform.rotation;
+        go.transform.Find("HealthBar/Fill").GetComponent<UnityEngine.UI.Image>().fillAmount = UnityEngine.Random.Range(0.35f, 1f);
+
+        var visual = go.GetComponent<EnemyVisual>();
+        if (visual == null) return go;
+        visual.visual.rotation = Quaternion.LookRotation(dir);
+        AnimationClip[] clips = visual.animator.runtimeAnimatorController.animationClips;
+        if (clips.Length > 0) clips[0].SampleAnimation(visual.animator.gameObject, clips[0].length * (index * 0.23f % 1f));
+        return go;
+    }
+
+    // Points the head at the nearest enemy and shows what that turret is firing.
+    static void Aim(GameObject turretGo, int index)
+    {
+        var turret = turretGo.GetComponent<Turret>();
+        Enemies[] enemies = UnityEngine.Object.FindObjectsByType<Enemies>();
+        Vector3 from = turretGo.transform.position;
+        Transform target = enemies.OrderBy(e => (e.transform.position - from).sqrMagnitude).First().transform;
+        Vector3 flat = target.position - from;
+        flat.y = 0f;
+        turret.partToRotate.rotation = Quaternion.LookRotation(flat);
+        if (flat.magnitude > turret.range) return;
+
+        if (turret.useLaser)
+        {
+            turret.lineRenderer.enabled = true;
+            turret.lineRenderer.SetPosition(0, turret.firePoint.position);
+            turret.lineRenderer.SetPosition(1, target.position);
+            return;
+        }
+        float t = UnityEngine.Random.Range(0.25f, 0.8f);
+        GameObject shot = Spawn(turret.bulletPrefab.name, Vector3.Lerp(turret.firePoint.position, target.position, t));
+        shot.transform.rotation = Quaternion.LookRotation(target.position - turret.firePoint.position);
+        if (index % 3 != 0) return;
+        var spark = Spawn("Impact", target.position).GetComponent<ParticleSystem>();
+        spark.useAutoRandomSeed = false;
+        spark.randomSeed = (uint)(index + 1);
+        spark.Simulate(0.12f);
     }
 
     static GameObject Spawn(string prefab, Vector3 position)

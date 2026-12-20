@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using TMPro;
 using UnityEditor;
 using UnityEditor.Events;
@@ -10,8 +11,9 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Generates every asset (materials, prefabs, waves) and the Main scene from code,
-/// so the project needs no external art. Run: Unity -executeMethod SceneBuilder.Build
+/// Generates every asset (materials, prefabs, waves) and the Main scene from code. The third-party models listed in
+/// docs/third-party-assets.md only dress it (ArtAssembler, ArtMap); without them it builds from primitives.
+/// Run: Unity -executeMethod SceneBuilder.Build
 /// </summary>
 public static class SceneBuilder
 {
@@ -52,6 +54,7 @@ public static class SceneBuilder
             Directory.CreateDirectory(Path.Combine("Assets", f));
         AssetDatabase.Refresh();
         ArtAssembler.EnsurePipeline();
+        ArtLibrary.Prepare();
 
         // --- materials
         Material grass = Mat("Grass", new Color(0.30f, 0.50f, 0.28f));
@@ -68,6 +71,12 @@ public static class SceneBuilder
         Material cyan = Mat("Cyan", new Color(0.2f, 0.85f, 0.95f));
         Material spark = Mat("Spark", new Color(1f, 0.85f, 0.4f), ArtAssembler.EffectShader);
         Material beam = Mat("Beam", new Color(0.3f, 0.9f, 1f), ArtAssembler.EffectShader);
+        spark.color = new Color(3f, 1.5f, 0.35f);
+        beam.color = new Color(0.3f, 2.4f, 3.2f);
+        ArtLibrary.Soft(spark);
+        ArtLibrary.Additive(beam);
+        ArtLibrary.Emit(orange, new Color(3f, 1.3f, 0.2f));
+        ArtLibrary.Emit(dark, new Color(1.6f, 0.2f, 0.05f));   // missiles glow like a hot exhaust
 
         // --- effects / bullets
         GameObject impact = MakeImpact(spark);
@@ -139,6 +148,9 @@ public static class SceneBuilder
         var spawn = new GameObject("SpawnPoint").transform;
         spawn.position = CellPos(Corners[0], 0.6f) + Vector3.left * Cell;
 
+        ArtMap.Dress(map, ground.GetComponent<Renderer>(), pathCells.Select(c => CellPos(c, 0f)).ToList(),
+            nodes.GetComponentsInChildren<Node>(), spawn.position, CellPos(Corners[Corners.Length - 1], 0f), Cell);
+
         // game master
         var gm = new GameObject("GameMaster");
         var stats = gm.AddComponent<PlayerStats>();
@@ -163,18 +175,12 @@ public static class SceneBuilder
         // camera + light
         var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
         var cam = camGo.AddComponent<Camera>();
-        cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color(0.12f, 0.16f, 0.2f);
         camGo.AddComponent<AudioListener>();
         camGo.AddComponent<CameraController>();
-        camGo.transform.position = new Vector3(Cols * Cell / 2f, 34f, -2f);
-        camGo.transform.rotation = Quaternion.Euler(62f, 0f, 0f);
 
         var light = new GameObject("Directional Light").AddComponent<Light>();
         light.type = LightType.Directional;
-        light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-        light.intensity = 2f;   // linear colour space: matches the brightness of the earlier gamma scene
-        ArtAssembler.AddPostProcessing(cam);
+        ArtAssembler.Light(cam, light);
 
         // ================= UI =================
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
@@ -189,6 +195,8 @@ public static class SceneBuilder
         var moneyText = Text(ui, "Money", "$500", 34, TextAlignmentOptions.Left, new Vector2(0, 1), new Vector2(20, -20), new Vector2(240, 50));
         var livesText = Text(ui, "Lives", "10 LIVES", 34, TextAlignmentOptions.Right, new Vector2(1, 1), new Vector2(-20, -20), new Vector2(300, 50));
         var waveText = Text(ui, "Wave", "WAVE 1", 34, TextAlignmentOptions.Center, new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(400, 50));
+        moneyText.color = new Color(1f, 0.74f, 0.32f);
+        livesText.color = new Color(1f, 0.45f, 0.42f);
         ui.Find("Money").gameObject.AddComponent<MoneyUI>().moneyText = moneyText;
         ui.Find("Lives").gameObject.AddComponent<LifeUI>().livesText = livesText;
         var hud = ui.Find("Wave").gameObject.AddComponent<WaveHUD>();
@@ -334,13 +342,16 @@ public static class SceneBuilder
         bool laser, int dps, Material beam)
     {
         var root = new GameObject(name);
-        Prim(PrimitiveType.Cube, "Base", root.transform, new Vector3(0, 0.2f, 0), new Vector3(1f, 0.4f, 1f), body, true);
         var head = new GameObject("Head").transform;
         head.SetParent(root.transform, false);
         head.localPosition = new Vector3(0, 0.7f, 0);
-        Prim(PrimitiveType.Cube, "Gun", head, Vector3.zero, new Vector3(0.7f, 0.5f, 0.7f), body, true).transform.localPosition = Vector3.zero;
-        var barrel = Prim(PrimitiveType.Cube, "Barrel", head, Vector3.zero, new Vector3(0.22f, 0.22f, 1.1f), accent, true);
-        barrel.transform.localPosition = new Vector3(0, 0, 0.6f);
+        if (!ArtAssembler.DressTurret(root.transform, head, name))
+        {
+            Prim(PrimitiveType.Cube, "Base", root.transform, new Vector3(0, 0.2f, 0), new Vector3(1f, 0.4f, 1f), body, true);
+            Prim(PrimitiveType.Cube, "Gun", head, Vector3.zero, new Vector3(0.7f, 0.5f, 0.7f), body, true).transform.localPosition = Vector3.zero;
+            var barrel = Prim(PrimitiveType.Cube, "Barrel", head, Vector3.zero, new Vector3(0.22f, 0.22f, 1.1f), accent, true);
+            barrel.transform.localPosition = new Vector3(0, 0, 0.6f);
+        }
         var fp = new GameObject("FirePoint").transform;
         fp.SetParent(head, false);
         fp.localPosition = new Vector3(0, 0, 1.2f);
@@ -373,9 +384,11 @@ public static class SceneBuilder
     {
         var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         go.name = name;
+        go.transform.localScale = Vector3.one;   // art is fitted at unit scale, the real scale is set below
         go.tag = "Enemy";
-        go.transform.localScale = Vector3.one * scale;
         go.GetComponent<Renderer>().sharedMaterial = m;
+        ArtAssembler.DressEnemy(go, name, scale);
+        go.transform.localScale = Vector3.one * scale;
         var e = go.AddComponent<Enemies>();
         e.health = hp;
         e.startSpeed = speed;
@@ -399,7 +412,7 @@ public static class SceneBuilder
         Stretch(bg.GetComponent<RectTransform>());
         var bgImg = bg.GetComponent<Image>();
         bgImg.sprite = sprite;
-        bgImg.color = new Color(0, 0, 0, 0.7f);
+        bgImg.color = new Color(0, 0, 0, 0.85f);
 
         var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
         fill.transform.SetParent(cgo.transform, false);
@@ -474,8 +487,20 @@ public static class SceneBuilder
         var img = go.GetComponent<Image>();
         img.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
         img.type = Image.Type.Sliced;
-        img.color = col;
+        // dark slate body; the role colour is a strip along the bottom edge
+        img.color = Color.Lerp(new Color(0.07f, 0.09f, 0.13f), col, 0.18f);
+        var accent = new GameObject("Accent", typeof(RectTransform), typeof(Image));
+        accent.transform.SetParent(go.transform, false);
+        var strip = accent.GetComponent<RectTransform>();
+        strip.anchorMin = Vector2.zero;
+        strip.anchorMax = new Vector2(1f, 0f);
+        strip.offsetMin = new Vector2(6f, 3f);
+        strip.offsetMax = new Vector2(-6f, 6f);
+        var stripImg = accent.GetComponent<Image>();
+        stripImg.color = Color.Lerp(col, Color.white, 0.25f);
+        stripImg.raycastTarget = false;
         var t = Text(go.transform, "Label", label, 26, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, sz);
+        t.color = new Color(0.86f, 0.89f, 0.95f);
         Stretch(t.rectTransform);
         return go.GetComponent<Button>();
     }
@@ -485,7 +510,7 @@ public static class SceneBuilder
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
         Stretch(go.GetComponent<RectTransform>());
-        go.GetComponent<Image>().color = new Color(0, 0, 0, 0.75f);
+        go.GetComponent<Image>().color = new Color(0.015f, 0.025f, 0.05f, 0.85f);
         Text(go.transform, "Title", title, 72, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0, 120), new Vector2(800, 100));
         root = go.transform;
         return go;

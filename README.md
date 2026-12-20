@@ -20,7 +20,7 @@ Status: no gameplay GIF or recording yet; run it from source (below) to see the 
 - Three turret types: Standard, Missile (area damage), Laser (continuous damage and slow). Costs 100 / 250 / 300, start money 500.
 - Build nodes along a winding path, shop bar, money / lives / wave HUD, pause screen, game over and win screens.
 - Camera pan and zoom.
-- The whole scene, prefabs, materials and waves are generated from code (no external art).
+- The whole scene, prefabs, materials and waves are generated from code; CC0 models dress it ([register](docs/third-party-assets.md)).
 - In-game AI auto-play (button or `B`) and a headless, fast-forward evaluation harness.
 
 ## Run from source
@@ -131,4 +131,4 @@ At the time of writing: EditMode 58 pass; PlayMode 10 pass, 5 env-gated skipped.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The MIT licence covers the original code only; third-party assets are under their own licences, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
