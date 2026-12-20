@@ -120,6 +120,7 @@ public class Enemies : MonoBehaviour
         if (isDead) return;
         isDead = true;
         PlayerStats.Lives--;
+        GameEvents.RaiseEnemyLeaked(this);
 
         if (Application.isPlaying) Destroy(gameObject);
         else DestroyImmediate(gameObject);
@@ -129,6 +130,8 @@ public class Enemies : MonoBehaviour
     {
         isDead = true;
         PlayerStats.Money += value;
+        GameEvents.RaiseEnemyKilled(this);
+        GameEvents.RaiseMoneyChanged(PlayerStats.Money);
 
         if (Application.isPlaying) Destroy(gameObject);
         else DestroyImmediate(gameObject);

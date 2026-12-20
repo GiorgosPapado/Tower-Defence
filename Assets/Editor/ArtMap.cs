@@ -17,10 +17,12 @@ public static class ArtMap
     static float Range(float a, float b) { return a + (float)random.NextDouble() * (b - a); }
 
     static Material Ground() { return Tiled("Ground", new Color(0.24f, 0.31f, 0.33f), ArtLibrary.Mottle("mottle_ground", 4f, 64f, 1.3f), 6f); }
-    static Material Road() { return Tiled("RoadBed", new Color(0.33f, 0.31f, 0.32f), ArtLibrary.Mottle("mottle_road", 6f, 90f, 0.8f), 1f); }
-    static Material Kerb() { return ArtLibrary.Lit("Kerb", new Color(0.22f, 0.24f, 0.29f)); }
-    static Material Pad() { return ArtLibrary.Lit("Pad", new Color(0.21f, 0.26f, 0.34f)); }
-    static Material PadRim() { return ArtLibrary.Lit("PadRim", new Color(0.13f, 0.155f, 0.21f)); }
+    // calm and dark, so the lighter robots stand out on it
+    static Material Road() { return Tiled("RoadBed", new Color(0.19f, 0.185f, 0.21f), ArtLibrary.Mottle("mottle_road", 6f, 90f, 0.8f), 1f); }
+    static Material Kerb() { return ArtLibrary.Lit("Kerb", new Color(0.27f, 0.30f, 0.37f)); }
+    // the pads sit close to the ground colour: they mark places, the turrets are the objects
+    static Material Pad() { return ArtLibrary.Lit("Pad", new Color(0.19f, 0.235f, 0.27f)); }
+    static Material PadRim() { return ArtLibrary.Lit("PadRim", new Color(0.15f, 0.185f, 0.22f)); }
 
     static Material Tiled(string name, Color tint, Texture2D map, float tiling)
     {
@@ -101,27 +103,30 @@ public static class ArtMap
         var pads = new GameObject("Pads").transform;
         pads.SetParent(map, false);
         Mesh cube = ArtLibrary.Cube();
-        Material tick = ArtLibrary.Emit(ArtLibrary.Lit("PadTick", new Color(0.04f, 0.08f, 0.10f)), new Color(0.04f, 0.55f, 0.75f));
+        Material tick = ArtLibrary.Lit("PadTick", new Color(0.20f, 0.36f, 0.42f));
         Material ok = ArtLibrary.Glow("HoverAllowed", new Color(0.15f, 1.4f, 0.55f, 0.9f));
         Material no = ArtLibrary.Glow("HoverDenied", new Color(1.6f, 0.1f, 0.08f, 0.9f));
         foreach (Node node in nodes)
         {
             Vector3 at = new Vector3(node.transform.position.x, 0f, node.transform.position.z);
             // top of the pad is the node's top (0.4), where turrets are placed
-            ArtLibrary.Part(pads, "PadBase", ArtLibrary.Prism(8, 0.95f), PadRim(), at, new Vector3(2.8f, 0.26f, 2.8f));
-            ArtLibrary.Part(pads, "PadTop", ArtLibrary.Prism(8, 0.93f), Pad(), at + Vector3.up * 0.26f, new Vector3(2.45f, 0.14f, 2.45f));
-            ArtLibrary.Part(pads, "PadWell", ArtLibrary.Prism(8, 1f), PadRim(), at + Vector3.up * 0.39f, new Vector3(1.35f, 0.012f, 1.35f));
+            ArtLibrary.Part(pads, "PadTop", ArtLibrary.Prism(8, 0.9f), Pad(), at, new Vector3(2.2f, 0.4f, 2.2f))
+                .shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             for (int i = 0; i < 4; i++)
             {
                 Quaternion turn = Quaternion.Euler(0f, 45f + i * 90f, 0f);
-                ArtLibrary.Part(pads, "Tick", cube, tick, at + turn * new Vector3(0f, 0.405f, 1.0f),
-                    new Vector3(0.42f, 0.02f, 0.07f), new Vector3(0f, turn.eulerAngles.y, 0f));
+                ArtLibrary.Part(pads, "Tick", cube, tick, at + turn * new Vector3(0f, 0.405f, 0.72f),
+                    new Vector3(0.3f, 0.015f, 0.05f), new Vector3(0f, turn.eulerAngles.y, 0f));
             }
 
-            Renderer marker = ArtLibrary.Pool(pads, ok, at + Vector3.up * 0.43f, 3.2f);
+            Renderer marker = ArtLibrary.Pool(pads, ok, at + Vector3.up * 0.43f, 3.8f);
             marker.enabled = false;
+            Renderer ring = ArtLibrary.Part(pads, "Ring", ArtLibrary.Ring(8, 0.82f), ok, at + Vector3.up * 0.44f,
+                new Vector3(2.7f, 1f, 2.7f));
+            ring.enabled = false;
             var highlight = node.gameObject.AddComponent<NodeHighlight>();
             highlight.marker = marker;
+            highlight.ring = ring;
             highlight.allowed = ok;
             highlight.denied = no;
             node.GetComponent<Renderer>().enabled = false;
@@ -163,7 +168,7 @@ public static class ArtMap
                 if (taken.Any(t => Mathf.Abs(t.x - x) < 0.5f && Mathf.Abs(t.z - z) < 0.5f)) continue;
                 Vector3 At() { return new Vector3(x + Range(-1f, 1f), 0f, z + Range(-1f, 1f)); }
                 Place(parent, "decor.rock" + (1 + random.Next(3)), At(), Range(0.8f, 1.7f), 8f);
-                for (int i = 0; i < 2; i++) Place(parent, "decor.grass" + (1 + random.Next(2)), At(), Range(0.6f, 1.0f));
+                Place(parent, "decor.grass" + (1 + random.Next(2)), At(), Range(0.6f, 1.0f));
                 if (random.Next(3) == 0) Crystals(parent, At(), Range(0.6f, 1.0f));
             }
     }
@@ -189,9 +194,9 @@ public static class ArtMap
                     Place(parent, random.Next(3) == 0 ? "decor.deadtree" + (1 + random.Next(3)) : "decor.pine" + (1 + random.Next(2)),
                         at, Range(3.8f, 6.8f), 3f);
                 else if (roll < 50) Place(parent, "decor.rock" + (1 + random.Next(3)), at, Range(1.0f, 3.0f), 10f);
-                else if (roll < 80) Place(parent, "decor.grass" + (1 + random.Next(2)), at, Range(0.7f, 1.3f));
-                else if (roll < 84) Crystals(parent, at, Range(0.8f, 1.9f));
-                else Place(parent, "decor.pebble" + (1 + random.Next(2)), at, Range(0.4f, 0.9f));
+                else if (roll < 64) Place(parent, "decor.grass" + (1 + random.Next(2)), at, Range(0.7f, 1.3f));
+                else if (roll < 68) Crystals(parent, at, Range(0.8f, 1.6f));
+                else if (roll < 84) Place(parent, "decor.pebble" + (1 + random.Next(2)), at, Range(0.4f, 0.9f));
             }
     }
 

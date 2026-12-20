@@ -55,6 +55,7 @@ public class WaveSpawner : MonoBehaviour
     {
         spawning = true;
         PlayerStats.Rounds++;
+        GameEvents.RaiseWaveStarted(PlayerStats.Rounds);
 
         if (HasWaves)
         {

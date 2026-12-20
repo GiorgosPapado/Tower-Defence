@@ -99,17 +99,33 @@ public static class MediaCapture
         File.WriteAllBytes(path, tex.EncodeToPNG());
         Debug.Log("CAPTURE OK: " + path + " magenta pixels=" + magenta + " colorSpace=" + QualitySettings.activeColorSpace
             + " pipeline=" + (GraphicsSettings.currentRenderPipeline != null ? GraphicsSettings.currentRenderPipeline.name : "Built-in")
-            + " triangles in scene=" + Triangles());
+            + " " + Triangles(cam));
     }
 
-    static long Triangles()
+    // Triangles of everything inside the camera frustum, with the heaviest meshes named (the budget is 150k).
+    static string Triangles(Camera cam)
     {
-        long total = 0;
-        foreach (MeshFilter f in UnityEngine.Object.FindObjectsByType<MeshFilter>())
-            if (f.sharedMesh != null) total += f.sharedMesh.triangles.Length / 3;
-        foreach (SkinnedMeshRenderer s in UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>())
-            total += s.sharedMesh.triangles.Length / 3;
-        return total;
+        Plane[] view = GeometryUtility.CalculateFrustumPlanes(cam);
+        var byMesh = new System.Collections.Generic.Dictionary<string, long>();
+        long all = 0, visible = 0;
+        foreach (Renderer r in UnityEngine.Object.FindObjectsByType<Renderer>())
+        {
+            var skinned = r as SkinnedMeshRenderer;
+            var filter = r.GetComponent<MeshFilter>();
+            Mesh mesh = skinned != null ? skinned.sharedMesh : filter != null ? filter.sharedMesh : null;
+            if (mesh == null || !r.enabled) continue;
+            long n = 0;
+            int lod = Mathf.Max(0, (int)r.forceMeshLod);
+            for (int i = 0; i < mesh.subMeshCount; i++)
+                n += (mesh.lodCount > 1 ? mesh.GetLod(i, Mathf.Min(lod, mesh.lodCount - 1)).indexCount : mesh.GetIndexCount(i)) / 3;
+            all += n;
+            if (!GeometryUtility.TestPlanesAABB(view, r.bounds)) continue;
+            visible += n;
+            byMesh.TryGetValue(mesh.name, out long sum);
+            byMesh[mesh.name] = sum + n;
+        }
+        return "visible triangles=" + visible + " in scene=" + all + " heaviest="
+            + string.Join(", ", byMesh.OrderByDescending(p => p.Value).Take(14).Select(p => p.Key + ":" + p.Value));
     }
 
     static Vector3 Dress(Shot shot, Camera cam)

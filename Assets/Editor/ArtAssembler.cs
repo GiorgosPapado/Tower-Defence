@@ -164,7 +164,10 @@ public static class ArtAssembler
         bool laser = name.StartsWith("Laser"), missile = name.StartsWith("Missile");
         Color hdr = laser ? new Color(0.1f, 1.8f, 2.6f) : missile ? new Color(2.6f, 0.25f, 0.12f) : new Color(2.4f, 1.2f, 0.15f);
         Material accent = Accent(laser ? "Laser" : missile ? "Missile" : "Standard", hdr);
-        DressBase(root, accent, hdr, name);
+        var foundation = new GameObject("Base").transform;
+        foundation.SetParent(root, false);
+        DressBase(foundation, accent, hdr, name);
+        var visual = root.gameObject.AddComponent<TurretVisual>();
 
         Mesh cube = ArtLibrary.Cube(), drum = ArtLibrary.Prism(12, 0.85f);
         ArtLibrary.Part(head, "Swivel", drum, Plate(), new Vector3(0f, -0.3f, 0f), new Vector3(0.8f, 0.16f, 0.8f));
@@ -173,6 +176,9 @@ public static class ArtAssembler
         rig.SetParent(head, false);
         rig.localScale = Vector3.one * TurretSize;
         head = rig;
+        visual.weapon = rig;
+        visual.parts = new[] { foundation, rig };
+        if (laser) ArtEffects.DressLaser(root, visual);
         if (missile)
         {
             DressLauncher(head, accent);
@@ -262,11 +268,11 @@ public static class ArtAssembler
     {
         switch (name)
         {
-            case "Fast": size = 1.9f; glow = new Color(1.0f, 0.42f, 0.04f); break;
-            case "Tank": size = 1.85f; glow = new Color(0.85f, 0.55f, 0.06f); break;
-            case "Armored": size = 2.0f; glow = new Color(0.12f, 0.38f, 1.0f); break;
-            case "Boss": size = 2.0f; glow = new Color(1.0f, 0.03f, 0.22f); break;
-            default: size = 2.2f; glow = new Color(0.85f, 0.08f, 0.04f); break;
+            case "Fast": size = 2.5f; glow = new Color(1.0f, 0.42f, 0.04f); break;
+            case "Tank": size = 2.0f; glow = new Color(0.85f, 0.55f, 0.06f); break;
+            case "Armored": size = 2.4f; glow = new Color(0.12f, 0.38f, 1.0f); break;
+            case "Boss": size = 2.2f; glow = new Color(1.0f, 0.03f, 0.22f); break;
+            default: size = 2.9f; glow = new Color(0.85f, 0.08f, 0.04f); break;
         }
     }
 
@@ -293,7 +299,13 @@ public static class ArtAssembler
         animator.applyRootMotion = false;
         animator.cullingMode = AnimatorCullingMode.CullCompletely;
 
+        float top = ArtLibrary.Measure(model).max.y;
         Markings(visual, name, floor, glow);
+        // the two big types are flat domes from above: lit bars make them readable and show which way they face
+        if (name == "Tank" || name == "Boss")
+            foreach (float x in new[] { -0.22f, 0.22f })
+                ArtLibrary.Part(visual, "Stripe", ArtLibrary.Cube(), Accent("Stripe" + name, glow * 1.3f),
+                    new Vector3(x, top, 0.3f), new Vector3(0.08f, 0.03f, 0.45f));
         visual.SetParent(root.transform, false);
         ArtLibrary.Pool(root.transform, ArtLibrary.Glow("Under" + name, new Color(glow.r, glow.g, glow.b, 0.8f)),
             new Vector3(0f, floor + 0.02f / scale, 0f), 2.3f);
@@ -302,6 +314,7 @@ public static class ArtAssembler
         var driver = root.AddComponent<EnemyVisual>();
         driver.visual = visual;
         driver.animator = animator;
+        driver.deathClip = ArtLibrary.Clip(role, "TurnOff");
         return true;
     }
 
