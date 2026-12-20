@@ -1,5 +1,17 @@
 # Case study: a learned builder for a tower defence game
 
+![The game today (staged capture)](media/gallery/current/02-battle.jpg)
+
+## The game since this study
+
+The game was later given a new look and interface, and a browser build: URP rendering, CC0 low-poly models, effects and synthesised audio, a new HUD and title screen. Screenshots from each step are in the [gallery](media/gallery/README.md); build and hosting notes are in [website-embed.md](website-embed.md), and asset licences in [third-party-assets.md](third-party-assets.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+For the visual work, two recorded references check that gameplay did not change: the results of four fixed (policy, seed) episodes and the scene's gameplay layout. Headless episodes got slower, which matters for training and evaluation time ([visual-baseline.md](evaluation/visual-baseline.md)).
+
+Controls: `1` `2` `3` select a turret, `P` pause, `F` speed, `B` AI, `M` mute, `H` photo mode, `WASD` / arrows / middle drag move, wheel zooms.
+
+> **Everything below describes an earlier version of the game**, before the Armored and Boss enemies, the price changes and the retrained policy. It has not been re-evaluated.
+
 ## Problem
 
 A small Unity tower defence game (8 waves, 10 lives, three turret types costing 100 / 250 / 300, start money 500) needed a balance-testing tool. The goal was a learned "builder" agent that places turrets, and to find out whether it is better than simple hand-written baselines.
@@ -12,7 +24,7 @@ A small Unity tower defence game (8 waves, 10 lives, three turret types costing 
 
 ## Results
 
-Full tables are in [evaluation.md](evaluation.md) and `docs/evaluation/builder-eval.md`.
+Full tables are in [evaluation.md](evaluation.md) and [evaluation.md](evaluation.md).
 
 - Trained vs Random: better at every scale, from 1.00 vs 0.73 win rate at x1.0 to 1.00 vs 0.03 at x1.7.
 - Trained vs plain Heuristic: the heuristic collapses between x1.3 (win rate 0.6) and x1.4 (0/30); Trained wins 30/30 throughout.
