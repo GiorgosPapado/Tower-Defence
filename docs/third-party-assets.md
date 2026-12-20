@@ -2,6 +2,8 @@
 
 All packs are CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), free tier, downloaded 2026-12-20.
 The licence file inside each archive was read at download time and is committed next to the files.
+Sound effects and the ambient loop in `Assets/Art/Audio/` are not third-party: `Assets/Editor/AudioForge.cs`
+synthesises them.
 Archives are not committed. Lists below are everything taken from each archive.
 All models are imported with Unity mesh LODs, and the editor assembler forces a reduced level on most of them to
 stay inside the triangle budget. The source files are unchanged.
