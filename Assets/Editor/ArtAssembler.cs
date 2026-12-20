@@ -300,11 +300,11 @@ public static class ArtAssembler
         animator.applyRootMotion = false;
         animator.cullingMode = AnimatorCullingMode.CullCompletely;
 
+        // the grunt stays white; the other ground robots share its rigs, so each gets its own dark paint and fittings
         float top = ArtLibrary.Measure(model).max.y;
-        Markings(visual, name, floor, glow);
-        // the two big types are flat domes from above, so each gets its own silhouette on top
-        if (name == "Tank") TankArmour(visual, floor, top, Accent("StripeTank", glow * 1.6f));
-        if (name == "Boss") BossCrown(visual, top, Accent("StripeBoss", glow * 2.4f));
+        if (name == "Armored") Armour(model, visual, top, glow);
+        if (name == "Tank") TankFittings(model, visual, floor, top, glow);
+        if (name == "Boss") BossFittings(model, visual, floor, top, glow);
         visual.SetParent(root.transform, false);
         ArtLibrary.Pool(root.transform, ArtLibrary.Glow("Under" + name, new Color(glow.r, glow.g, glow.b, 0.8f)),
             new Vector3(0f, floor + 0.02f / scale, 0f), 2.3f);
@@ -317,69 +317,76 @@ public static class ArtAssembler
         return true;
     }
 
-    // Rectangular and olive: two treads, a deck and a squat turret.
-    static void TankArmour(Transform visual, float floor, float top, Material accent)
+    // ---------- enemy fittings: pack parts in muted paint, visual only ----------
+
+    // A pack model hung on an enemy. It is fitted before it is parented, then turned and stretched as one piece.
+    static GameObject Fitting(Transform visual, string role, float size, Vector3 pos, Vector3 euler, Vector3 stretch)
     {
-        Mesh cube = ArtLibrary.Cube();
-        Material hull = ArtLibrary.Lit("TankHull", new Color(0.30f, 0.27f, 0.13f));
-        foreach (float x in new[] { -0.86f, 0.86f })
-        {
-            ArtLibrary.Part(visual, "Tread", cube, Metal(), new Vector3(x, floor + 0.38f, 0f), new Vector3(0.34f, 0.55f, 2.0f));
-            for (int i = 0; i < 6; i++)
-                ArtLibrary.Part(visual, "Link", cube, Plate(), new Vector3(x, floor + 0.68f, -0.8f + i * 0.32f),
-                    new Vector3(0.37f, 0.06f, 0.14f));
-        }
-        ArtLibrary.Part(visual, "Deck", cube, hull, new Vector3(0f, top, -0.05f), new Vector3(1.55f, 0.2f, 1.9f));
-        ArtLibrary.Part(visual, "Cab", ArtLibrary.Prism(8, 0.75f), hull, new Vector3(0f, top + 0.1f, -0.2f),
-            new Vector3(1.0f, 0.34f, 1.0f));
-        ArtLibrary.Part(visual, "Cannon", cube, Metal(), new Vector3(0f, top + 0.27f, 0.6f), new Vector3(0.2f, 0.18f, 1.1f));
-        foreach (float x in new[] { -0.55f, 0.55f })
-            ArtLibrary.Part(visual, "Lamp", cube, accent, new Vector3(x, top + 0.12f, 0.82f), new Vector3(0.24f, 0.06f, 0.1f));
+        var holder = new GameObject("Fitting");
+        GameObject model = ArtLibrary.Spawn(role, holder.transform);
+        if (model != null) ArtLibrary.Fit(model, size, Vector3.zero, 0.5f);
+        holder.transform.SetParent(visual, false);
+        holder.transform.localPosition = pos;
+        holder.transform.localEulerAngles = euler;
+        holder.transform.localScale = stretch;
+        return holder;
     }
 
-    // Spiked and crimson: a star-shaped outline with a glowing core.
-    static void BossCrown(Transform visual, float top, Material accent)
+    // Steel blue: crate plates over the shoulders and a sensor hub on the shell.
+    static void Armour(GameObject body, Transform visual, float top, Color glow)
     {
-        Material carapace = ArtLibrary.Lit("BossCarapace", new Color(0.30f, 0.035f, 0.055f));
-        Material bone = ArtLibrary.Lit("BossSpike", new Color(0.50f, 0.45f, 0.40f));
-        ArtLibrary.Part(visual, "Carapace", ArtLibrary.Prism(6, 0.7f), carapace, new Vector3(0f, top - 0.05f, 0f),
-            new Vector3(1.8f, 0.3f, 1.8f));
-        Mesh spike = ArtLibrary.Prism(4, 0.05f);
+        var paint = new Color(0.44f, 0.58f, 0.86f);
+        ArtLibrary.Tint(body, "Armored", paint, glow * 1.6f);
+        foreach (float x in new[] { -0.5f, 0.5f })
+            ArtLibrary.Tint(Fitting(visual, "prop.crate", 0.72f, new Vector3(x * 1.1f, top - 0.18f, -0.05f),
+                new Vector3(0f, 0f, -x * 70f), new Vector3(0.7f, 0.24f, 1.1f)), "ArmorPlate", paint * 1.3f, glow);
+        ArtLibrary.Tint(Fitting(visual, "prop.mine", 0.8f, new Vector3(0f, top - 0.08f, -0.05f), Vector3.zero, new Vector3(1f, 0.55f, 1f)),
+            "ArmorHub", paint * 1.3f, glow * 2.5f);
+    }
+
+    // Olive drab: one long gun on a round mount, fuel drums across the back and stowage boxes on the flanks.
+    static void TankFittings(GameObject body, Transform visual, float floor, float top, Color glow)
+    {
+        var paint = new Color(0.66f, 0.66f, 0.38f);
+        ArtLibrary.Tint(body, "Tank", paint, glow * 0.8f);
+        ArtLibrary.Tint(Fitting(visual, "prop.mine", 1.15f, new Vector3(0f, top + 0.05f, -0.15f), Vector3.zero,
+            new Vector3(1f, 0.6f, 1f)), "TankMount", paint * 1.3f, glow);
+        var gun = new GameObject("Cannon").transform;
+        gun.SetParent(visual, false);
+        Gun(gun, "turret.las.gun", 2.3f, new Vector3(0f, top + 0.3f, 0.4f));
+        gun.localScale = Vector3.one;
+        ArtLibrary.Tint(gun.gameObject, "TankGun", paint * 1.2f, glow);
+        foreach (float x in new[] { -0.4f, 0.4f })
+            ArtLibrary.Tint(Fitting(visual, "prop.barrel", 0.72f, new Vector3(x, top - 0.02f, -0.9f),
+                new Vector3(0f, 0f, 90f), Vector3.one), "TankDrum", paint * 1.2f, glow);
+        foreach (float x in new[] { -0.9f, 0.9f })
+            ArtLibrary.Tint(Fitting(visual, "prop.cratelarge", 1.25f, new Vector3(x, floor + 0.5f, -0.1f),
+                new Vector3(0f, 90f, 0f), new Vector3(1f, 0.8f, 0.8f)), "TankStowage", paint, glow);
+    }
+
+    // Dark crimson: side guns, a dish at the back and a crown of red crystal around a mine core.
+    static void BossFittings(GameObject body, Transform visual, float floor, float top, Color glow)
+    {
+        var paint = new Color(0.78f, 0.36f, 0.38f);
+        ArtLibrary.Tint(body, "Boss", paint, glow * 1.5f);
+        ArtLibrary.Tint(Fitting(visual, "prop.mine", 1.3f, new Vector3(0f, top + 0.08f, 0f), Vector3.zero,
+            new Vector3(1f, 0.7f, 1f)), "BossCore", paint * 1.4f, glow * 3f);
+        Material shard = ArtLibrary.Emit(ArtLibrary.Lit("BossShard", new Color(0.30f, 0.05f, 0.07f)), glow * 0.04f);
         for (int i = 0; i < 6; i++)
         {
-            float angle = 30f + i * 60f;
-            Quaternion turn = Quaternion.Euler(0f, angle, 0f);
-            ArtLibrary.Part(visual, "Spike", spike, bone, turn * new Vector3(0f, top, 0.78f), new Vector3(0.42f, 0.85f, 0.3f),
-                new Vector3(78f, angle, 0f));
+            Quaternion turn = Quaternion.Euler(0f, 30f + i * 60f, 0f);
+            GameObject crystal = Fitting(visual, "decor.crystal1", 0.55f, turn * new Vector3(0f, top, 0.86f),
+                new Vector3(68f, 30f + i * 60f, 0f), new Vector3(0.7f, 2.2f, 0.7f));
+            foreach (Renderer r in crystal.GetComponentsInChildren<Renderer>()) r.sharedMaterial = shard;
         }
-        ArtLibrary.Part(visual, "CoreRing", ArtLibrary.Ring(6, 0.7f), accent, new Vector3(0f, top + 0.27f, 0f),
-            new Vector3(1.1f, 1f, 1.1f));
-        ArtLibrary.Part(visual, "Core", ArtLibrary.Prism(6, 0.5f), accent, new Vector3(0f, top + 0.22f, 0f),
-            new Vector3(0.5f, 0.22f, 0.5f));
-    }
-
-    // Three rigs cover five enemy types: the armoured one gets plating and the boss gets cannons.
-    static void Markings(Transform visual, string name, float floor, Color glow)
-    {
-        Mesh cube = ArtLibrary.Cube();
-        Material accent = Accent("Enemy" + name, glow * 2.6f);
-        if (name == "Armored")
+        ArtLibrary.Tint(Fitting(visual, "prop.dish", 0.9f, new Vector3(0f, top + 0.35f, -0.75f), new Vector3(0f, 180f, 0f),
+            Vector3.one), "BossDish", paint * 1.6f, glow);
+        foreach (float x in new[] { -0.82f, 0.82f })
         {
-            foreach (float x in new[] { -0.6f, 0.6f })
-                ArtLibrary.Part(visual, "Shield", cube, Plate(), new Vector3(x, floor + 0.78f, 0f), new Vector3(0.14f, 0.62f, 1.05f),
-                    new Vector3(0f, 0f, x * 35f));
-            ArtLibrary.Part(visual, "Hull", ArtLibrary.Prism(6, 0.6f), Plate(), new Vector3(0f, floor + 0.98f, -0.05f),
-                new Vector3(1.0f, 0.3f, 1.15f));
-            ArtLibrary.Part(visual, "Strip", cube, accent, new Vector3(0f, floor + 1.29f, -0.05f), new Vector3(0.12f, 0.05f, 0.55f));
-        }
-        if (name == "Boss")
-        {
-            foreach (float x in new[] { -0.72f, 0.72f })
-            {
-                Gun(visual, "turret.std.gun", 1.35f, new Vector3(x, floor + 1.45f, 0.25f));
-                ArtLibrary.Part(visual, "Pylon", cube, Plate(), new Vector3(x * 0.8f, floor + 1.34f, 0f), new Vector3(0.34f, 0.12f, 0.3f));
-                ArtLibrary.Part(visual, "Charge", cube, accent, new Vector3(x, floor + 1.62f, 0.05f), new Vector3(0.09f, 0.07f, 0.4f));
-            }
+            var gun = new GameObject("Cannon").transform;
+            gun.SetParent(visual, false);
+            Gun(gun, "turret.std.gun", 1.5f, new Vector3(x, floor + 1.45f, 0.3f));
+            ArtLibrary.Tint(gun.gameObject, "BossGun", paint * 1.6f, glow);
         }
     }
 }

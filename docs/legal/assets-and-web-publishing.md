@@ -40,19 +40,19 @@ Licences differ per pack, and paid "Source/Extra" tiers may differ from free one
 
 ## Unity Personal and the WebGL build
 - **Threshold:** USD 200,000 "Total Finances" over the last 12 months; above it Personal may not be used at all (S https://unity.com/legal/editor-terms-of-service/software). Client work can bring the client's finances into the count; read the definition (U).
-- **Splash screen:** Unity announced it is optional for Personal from Unity 6 (S https://unity.com/blog/unity-is-canceling-the-runtime-fee). Older manuals say otherwise and no longer apply to 6000.x. The project currently shows splash and logo (R); either choice appears fine.
+- **Splash screen:** Unity announced it is optional for Personal from Unity 6 (S https://unity.com/blog/unity-is-canceling-the-runtime-fee). Older manuals say otherwise and no longer apply to 6000.x. The splash screen is switched off in this project (R); either choice appears fine.
 - **Publishing on your own site:** no restriction or fee found for distributing a Web build (absence of a finding, not a confirmation).
 - **Public project files:** your own code and content remain yours. No ban found on publishing them (U). Never commit licence files (`.ulf`), account credentials or CI secrets. Do not present the site as endorsed by Unity.
 
 ## Website under GDPR (no accounts, no analytics)
-**Repo state (R):** no PlayerPrefs, UnityWebRequest or persistentDataPath use found; Unity Analytics off, engine diagnostics off, no cloud project ID. `submitAnalytics: 1` and `webGLDataCaching: 1` are set.
+**Repo state (R):** PlayerPrefs is used for sound (mute, volume) and interface (motion, UI scale) settings, which a Web build keeps in IndexedDB (`/idbfs`); no cookies. No UnityWebRequest or persistentDataPath use found; Unity Analytics off, engine diagnostics off, no cloud project ID. `submitAnalytics: 1` is set; `webGLDataCaching: 0` (the game files are not cached).
 
 - **Hosting logs:** IP addresses are personal data where the operator has lawful means to identify (CJEU C-582/14, S https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A62014CJ0582). GitHub Pages logs visitor IPs for security (S https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). A public site is likely outside the household exemption.
 - **Cookies and IndexedDB:** ePrivacy art. 5(3), in Greece Law 3471/2006 art. 4(5), covers any storage on the device, not only cookies. Consent is needed unless strictly necessary for a service the user explicitly asked for (S https://www.dpa.gr/el/enimerwtiko/thematikes_enotites/electronikesepikoinwnies/cookies/cookies_diadiktuo_cookies , https://www.edpb.europa.eu/system/files/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf).
 - **Unity caching:** Data Caching stores the `.data` file in IndexedDB (S https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-caching.html). It is a speed feature, so "strictly necessary" is arguable.
 
 Zero-cost setup that avoids the question:
-1. Turn **Data Caching off** (Player settings, Web, Publishing).
+1. Keep **Data Caching off** (done; `WebGLBuilder` sets it). The settings in IndexedDB remain and are named in the page's privacy note.
 2. Load the game only after a "Play" click, especially if the iframe points to another domain.
 3. Self-host fonts, scripts and the trailer video. A YouTube or itch.io embed adds third-party cookies and may need consent (U).
 4. Before launch, check browser DevTools on the deployed page: Application (cookies, IndexedDB, local and cache storage) and Network (no unexpected domains, including `unity3d.com`). Anything found goes in the notice.

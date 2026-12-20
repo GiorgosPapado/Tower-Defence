@@ -27,7 +27,7 @@ public class NodeHighlight : MonoBehaviour
         // sharedMaterial is the instance Node.Start created, so reading it does not clone anything.
         Color tint = source.sharedMaterial.color;
         // the selection can be cancelled while the pointer still rests on the pad
-        bool selected = BuildManager.instance != null && BuildManager.instance.CanBuild;
+        bool selected = !PhotoMode.Active && BuildManager.instance != null && BuildManager.instance.CanBuild;
         bool ok = selected && tint == node.hoverColor;
         bool no = selected && tint == node.notEnoughMoneyColor;
         marker.enabled = ok || no;
