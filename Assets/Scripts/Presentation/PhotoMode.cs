@@ -9,16 +9,21 @@ public class PhotoMode : MonoBehaviour
 {
     private Canvas hud;
 
-    private void Awake() { hud = GetComponent<Canvas>(); }
+    /// <summary>True while the HUD is hidden; the board overlays (ghost, rings, hover) hide with it.</summary>
+    public static bool Active { get; private set; }
 
-    public void Toggle() { hud.enabled = !hud.enabled; }
+    private void Awake() { hud = GetComponent<Canvas>(); Active = false; }
+
+    private void OnDestroy() { Active = false; }
+
+    public void Toggle() { hud.enabled = !hud.enabled; Active = !hud.enabled; }
 
     private bool barsHidden;
 
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.H)) Toggle();
-        if (GameManager.gameEnded) hud.enabled = true;
+        if (GameManager.gameEnded) { hud.enabled = true; Active = false; }
     }
 
     // Health bars are world-space canvases on the enemies. New enemies keep arriving, so they are swept every

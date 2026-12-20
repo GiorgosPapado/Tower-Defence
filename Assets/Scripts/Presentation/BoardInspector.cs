@@ -68,6 +68,13 @@ public class BoardInspector : MonoBehaviour
 
     public void Preview(Node node)
     {
+        // a screenshot shows the board only: no ghost and no ring
+        if (PhotoMode.Active)
+        {
+            if (ghost != null) ghost.SetActive(false);
+            if (ring != null) ring.enabled = false;
+            return;
+        }
         BuildManager build = BuildManager.instance;
         TurretBlueprint chosen = build != null ? build.Selected : null;
         bool placing = node != null && node.turret == null && chosen != null;

@@ -226,6 +226,24 @@ public static class ArtLibrary
         return m;
     }
 
+    /// <summary>Swaps the materials of a model for darker tinted copies, sharing the pack textures. The glow replaces
+    /// the pack's bright emissive colour.</summary>
+    public static void Tint(GameObject go, string name, Color tint, Color glow)
+    {
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>())
+        {
+            Material[] mats = r.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                var copy = new Material(mats[i]) { name = name + "_" + mats[i].name };
+                copy.SetColor("_BaseColor", mats[i].GetColor("_BaseColor") * tint);
+                if (copy.IsKeywordEnabled("_EMISSION")) copy.SetColor("_EmissionColor", glow);
+                mats[i] = Store(copy.name, copy);
+            }
+            r.sharedMaterials = mats;
+        }
+    }
+
     static Material Store(string name, Material fresh)
     {
         string path = Root + "/Materials/" + name + ".mat";

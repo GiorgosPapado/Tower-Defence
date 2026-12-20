@@ -27,6 +27,14 @@ public static class WebGLBuilder
 
     public static void Build()
     {
+        // before anything is deleted or built: a page without its pictures is not a finished build
+        for (int i = 0; i < Pictures.GetLength(0); i++)
+            if (!File.Exists(Pictures[i, 0]))
+            {
+                Debug.LogError("WEBGL BUILD FAILED: missing page picture " + Pictures[i, 0]);
+                EditorApplication.Exit(1);
+                return;
+            }
         SceneBuilder.Build();
 
         // Gzip with the JavaScript decompressor works on GitHub Pages and on any static host.
@@ -64,21 +72,30 @@ public static class WebGLBuilder
             EditorApplication.Exit(1);
             return;
         }
-        WritePictures(dir);
+        if (!WritePictures(dir))
+        {
+            EditorApplication.Exit(1);
+            return;
+        }
         WriteSizes(dir);
     }
 
-    static void WritePictures(string dir)
+    static bool WritePictures(string dir)
     {
+        bool complete = true;
         for (int i = 0; i < Pictures.GetLength(0); i++)
         {
             var picture = new Texture2D(2, 2);
-            if (File.Exists(Pictures[i, 0]) && picture.LoadImage(File.ReadAllBytes(Pictures[i, 0])))
+            if (picture.LoadImage(File.ReadAllBytes(Pictures[i, 0])))
                 File.WriteAllBytes(Path.Combine(dir, Pictures[i, 1]), picture.EncodeToJPG(78));
             else
-                Debug.LogWarning("WEBGL: missing page picture " + Pictures[i, 0]);
+            {
+                Debug.LogError("WEBGL BUILD FAILED: unreadable page picture " + Pictures[i, 0]);
+                complete = false;
+            }
             UnityEngine.Object.DestroyImmediate(picture);
         }
+        return complete;
     }
 
     // The output folder is deleted before building, so only an empty folder or an earlier WebGL build is accepted.
@@ -107,8 +124,9 @@ public static class WebGLBuilder
         foreach (FileInfo f in files)
             md.Append("| `" + f.FullName.Substring(root.Length + 1).Replace('\\', '/') + "` | " + f.Length + " |\n");
         md.Append("| **Total** | **" + total + "** |\n");
-        long played = files.Where(f => !f.Name.EndsWith(".jpg")).Sum(f => f.Length);
-        md.Append("\nDownloaded to play (everything except the page pictures): **" + played + "** bytes; budget 15,000,000.\n");
+        // poster.jpg is shown before the click, so a player downloads it; the other pictures are the fallback only
+        long played = files.Where(f => !f.Name.EndsWith(".jpg") || f.Name == "poster.jpg").Sum(f => f.Length);
+        md.Append("\nDownloaded to play (everything except the fallback pictures): **" + played + "** bytes; budget 15,000,000.\n");
 
         Directory.CreateDirectory(Path.GetDirectoryName(Report));
         File.WriteAllText(Report, md.ToString());

@@ -9,7 +9,8 @@
     :root { --bg:#0d121c; --panel:#161d2b; --text:#dbe2ee; --muted:#8d99ae; --accent:#e39a3b; }
     * { box-sizing:border-box; }
     body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, sans-serif; }
-    main { max-width:1280px; margin:0 auto; padding:16px; }
+    /* narrowed in short windows, so the 16:9 stage, heading and toolbar fit the height too */
+    main { max-width:min(1280px, max(480px, calc((100vh - 180px) * 16 / 9 + 32px))); margin:0 auto; padding:16px; }
     h1 { margin:0 0 12px; font-size:22px; letter-spacing:.08em; text-transform:uppercase; }
     #stage { position:relative; width:100%; aspect-ratio:16/9; background:var(--panel) center/cover no-repeat; overflow:hidden; }
     canvas { position:absolute; inset:0; width:100%; height:100%; display:block; background:var(--bg); outline:none; }
@@ -25,10 +26,12 @@
     #fallback img { display:block; width:100%; height:auto; margin:0 0 12px; }
     details { margin-top:14px; color:var(--muted); }
     summary { cursor:pointer; }
-    body.embed main { max-width:none; padding:0; }
+    body.embed main { max-width:none; padding:0; display:flex; flex-direction:column; height:100vh; }
     body.embed h1, body.embed details { display:none; }
-    body.embed #stage { height:100vh; aspect-ratio:auto; }
-    body.embed #tools { position:absolute; right:8px; bottom:8px; margin:0; }
+    body.embed #stage { flex:1; min-height:0; aspect-ratio:auto; }
+    /* a strip of its own under the game, so it never covers the game's buttons */
+    body.embed #tools { justify-content:flex-end; margin:0; }
+    body.embed #tools button { margin:4px 8px; padding:3px 12px; }
     body.embed #tools span { display:none; }
   </style>
 </head>
@@ -59,9 +62,9 @@
   <details>
     <summary>Privacy</summary>
     <p>This page has no analytics, no ads and no cookies, and loads nothing from other sites. The game files are not
-      cached in browser storage by the game. Your sound and interface settings are kept in this browser's local
-      storage (IndexedDB) on your device and are never sent anywhere. Like any web server, the host of this site
-      may log your IP address and browser type.</p>
+      cached in browser storage by the game. The game stores your sound and interface settings in this browser's
+      storage (IndexedDB, listed as /idbfs in the developer tools) on your device; they are never sent anywhere. Like
+      any web server, the host of this site may log your IP address and browser type.</p>
   </details>
 </main>
 <script>
