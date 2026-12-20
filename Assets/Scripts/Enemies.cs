@@ -120,9 +120,13 @@ public class Enemies : MonoBehaviour
         if (isDead) return;
         isDead = true;
         PlayerStats.Lives--;
-        GameEvents.RaiseEnemyLeaked(this);
 
-        if (Application.isPlaying) Destroy(gameObject);
+        // Destroy is deferred to the end of the frame, so listeners can still read the enemy.
+        if (Application.isPlaying)
+        {
+            Destroy(gameObject);
+            GameEvents.RaiseEnemyLeaked(this);
+        }
         else DestroyImmediate(gameObject);
     }
 
@@ -130,10 +134,13 @@ public class Enemies : MonoBehaviour
     {
         isDead = true;
         PlayerStats.Money += value;
-        GameEvents.RaiseEnemyKilled(this);
-        GameEvents.RaiseMoneyChanged(PlayerStats.Money);
 
-        if (Application.isPlaying) Destroy(gameObject);
+        if (Application.isPlaying)
+        {
+            Destroy(gameObject);
+            GameEvents.RaiseEnemyKilled(this);
+        }
         else DestroyImmediate(gameObject);
+        GameEvents.RaiseMoneyChanged(PlayerStats.Money);
     }
 }

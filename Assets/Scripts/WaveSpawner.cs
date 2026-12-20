@@ -55,12 +55,12 @@ public class WaveSpawner : MonoBehaviour
     {
         spawning = true;
         PlayerStats.Rounds++;
-        GameEvents.RaiseWaveStarted(PlayerStats.Rounds);
 
         if (HasWaves)
         {
             WaveDefinition wave = waves[waveIndex];
             waveIndex++;
+            GameEvents.RaiseWaveStarted(PlayerStats.Rounds);
             if (wave != null && wave.groups != null)
             {
                 foreach (WaveDefinition.Group g in wave.groups)
@@ -79,6 +79,7 @@ public class WaveSpawner : MonoBehaviour
         else
         {
             waveIndex++;
+            GameEvents.RaiseWaveStarted(PlayerStats.Rounds);
             for (int i = 0; i < waveIndex; i++)
             {
                 SpawnEnemy(enemyPrefab);

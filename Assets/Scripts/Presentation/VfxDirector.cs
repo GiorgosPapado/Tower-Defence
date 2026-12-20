@@ -96,6 +96,7 @@ public class VfxDirector : MonoBehaviour
         Leaks++;
         Sparks(enemy.transform.position, 24);
         Smoke(enemy.transform.position, 8);
+        if (UiSettings.ReducedMotion) return;   // no full-screen flash
         if (leak == null) leak = MakeLeakOverlay();
         leakAlpha = 0.32f;
         leak.enabled = true;

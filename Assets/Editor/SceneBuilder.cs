@@ -3,11 +3,8 @@ using System.IO;
 using System.Linq;
 using TMPro;
 using UnityEditor;
-using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Events;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
@@ -185,70 +182,12 @@ public static class SceneBuilder
         ArtEffects.Director();
 
         // ================= UI =================
-        new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-        var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        var canvas = canvasGo.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        var scaler = canvasGo.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1280, 720);
-        Transform ui = canvasGo.transform;
-
-        var moneyText = Text(ui, "Money", "$500", 34, TextAlignmentOptions.Left, new Vector2(0, 1), new Vector2(20, -20), new Vector2(240, 50));
-        var livesText = Text(ui, "Lives", "10 LIVES", 34, TextAlignmentOptions.Right, new Vector2(1, 1), new Vector2(-20, -20), new Vector2(300, 50));
-        var waveText = Text(ui, "Wave", "WAVE 1", 34, TextAlignmentOptions.Center, new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(400, 50));
-        moneyText.color = new Color(1f, 0.74f, 0.32f);
-        livesText.color = new Color(1f, 0.45f, 0.42f);
-        ui.Find("Money").gameObject.AddComponent<MoneyUI>().moneyText = moneyText;
-        ui.Find("Lives").gameObject.AddComponent<LifeUI>().livesText = livesText;
-        var hud = ui.Find("Wave").gameObject.AddComponent<WaveHUD>();
-        hud.text = waveText;
-        hud.spawner = spawner;
-
-        // shop bar
-        var bStd = Btn(ui, "Standard $" + PriceStd, new Vector2(0.5f, 0), new Vector2(-220, 40), new Vector2(200, 60), new Color(0.25f, 0.35f, 0.5f));
-        var bMis = Btn(ui, "Missile $" + PriceMis, new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(200, 60), new Color(0.45f, 0.3f, 0.2f));
-        var bLas = Btn(ui, "Laser $" + PriceLas, new Vector2(0.5f, 0), new Vector2(220, 40), new Vector2(200, 60), new Color(0.2f, 0.45f, 0.5f));
-        UnityEventTools.AddPersistentListener(bStd.onClick, new UnityAction(shop.SelectStandardTurret));
-        UnityEventTools.AddPersistentListener(bMis.onClick, new UnityAction(shop.SelectAnotherTurret));
-        UnityEventTools.AddPersistentListener(bLas.onClick, new UnityAction(shop.SelectLaserTurret));
-
-        var bNext = Btn(ui, "Next wave", new Vector2(1, 0), new Vector2(-120, 40), new Vector2(200, 60), new Color(0.3f, 0.5f, 0.3f));
-        UnityEventTools.AddPersistentListener(bNext.onClick, new UnityAction(spawner.SkipCountdown));
-        var bPause = Btn(ui, "Pause (P)", new Vector2(0, 0), new Vector2(120, 40), new Vector2(200, 60), new Color(0.35f, 0.35f, 0.35f));
-        UnityEventTools.AddPersistentListener(bPause.onClick, new UnityAction(paused.Toggle));
-
-        // AI auto-play: controller on the game master, toggle button above the pause button
         var builderAi = gm.AddComponent<BuilderController>();
-        var bAi = Btn(ui, "AI: OFF", new Vector2(0, 0), new Vector2(120, 110), new Vector2(200, 60), new Color(0.4f, 0.3f, 0.5f));
-        builderAi.labelText = bAi.GetComponentInChildren<TextMeshProUGUI>();
-        UnityEventTools.AddPersistentListener(bAi.onClick, new UnityAction(builderAi.Toggle));
-
-        // panels
-        GameObject pausePanel = Panel(ui, "PausePanel", "PAUSED", out Transform pauseRoot);
-        var bResume = Btn(pauseRoot, "Resume", new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(240, 64), new Color(0.3f, 0.5f, 0.3f));
-        UnityEventTools.AddPersistentListener(bResume.onClick, new UnityAction(paused.Toggle));
-        paused.ui = pausePanel;
-
-        GameObject overPanel = Panel(ui, "GameOverPanel", "GAME OVER", out Transform overRoot);
-        var overRounds = Text(overRoot, "Rounds", "0", 56, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(400, 70));
-        var overGo = overPanel.AddComponent<GameOver>();
-        overGo.roundsText = overRounds;
-        var bRetry = Btn(overRoot, "Retry", new Vector2(0.5f, 0.5f), new Vector2(0, -70), new Vector2(240, 64), new Color(0.5f, 0.3f, 0.3f));
-        UnityEventTools.AddPersistentListener(bRetry.onClick, new UnityAction(overGo.Retry));
-
-        GameObject winPanel = Panel(ui, "WinPanel", "YOU WIN!", out Transform winRoot);
-        var winRounds = Text(winRoot, "Rounds", "0", 56, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(400, 70));
-        var winGo = winPanel.AddComponent<GameOver>();
-        winGo.roundsText = winRounds;
-        var bPlay = Btn(winRoot, "Play again", new Vector2(0.5f, 0.5f), new Vector2(0, -70), new Vector2(240, 64), new Color(0.3f, 0.5f, 0.3f));
-        UnityEventTools.AddPersistentListener(bPlay.onClick, new UnityAction(winGo.Retry));
-
-        manager.gameOverUI = overPanel;
-        manager.winUI = winPanel;
-        pausePanel.SetActive(false);
-        overPanel.SetActive(false);
-        winPanel.SetActive(false);
+        Material ghostOk = Mat("GhostAllowed", new Color(0.10f, 0.45f, 0.50f, 0.45f), ArtAssembler.EffectShader);
+        Material ghostNo = Mat("GhostDenied", new Color(0.55f, 0.10f, 0.08f, 0.45f), ArtAssembler.EffectShader);
+        Material ringMat = Mat("RangeRing", Color.white, ArtAssembler.EffectShader);
+        foreach (Material m in new[] { ghostOk, ghostNo, ringMat }) ArtLibrary.Additive(m);
+        UiBuilder.Build(shop, paused, manager, spawner, builderAi, ghostOk, ghostNo, ringMat);
 
         // save
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
@@ -465,62 +404,5 @@ public static class SceneBuilder
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.one;
         rt.offsetMin = rt.offsetMax = Vector2.zero;
-    }
-
-    static TextMeshProUGUI Text(Transform parent, string name, string txt, int size, TextAlignmentOptions align,
-        Vector2 anchor, Vector2 pos, Vector2 sz)
-    {
-        var go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        var rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = sz;
-        var t = go.AddComponent<TextMeshProUGUI>();
-        t.text = txt;
-        t.fontSize = size;
-        t.alignment = align;
-        t.color = Color.white;
-        return t;
-    }
-
-    static Button Btn(Transform parent, string label, Vector2 anchor, Vector2 pos, Vector2 sz, Color col)
-    {
-        var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
-        go.transform.SetParent(parent, false);
-        var rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = sz;
-        var img = go.GetComponent<Image>();
-        img.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
-        img.type = Image.Type.Sliced;
-        // dark slate body; the role colour is a strip along the bottom edge
-        img.color = Color.Lerp(new Color(0.07f, 0.09f, 0.13f), col, 0.18f);
-        var accent = new GameObject("Accent", typeof(RectTransform), typeof(Image));
-        accent.transform.SetParent(go.transform, false);
-        var strip = accent.GetComponent<RectTransform>();
-        strip.anchorMin = Vector2.zero;
-        strip.anchorMax = new Vector2(1f, 0f);
-        strip.offsetMin = new Vector2(6f, 3f);
-        strip.offsetMax = new Vector2(-6f, 6f);
-        var stripImg = accent.GetComponent<Image>();
-        stripImg.color = Color.Lerp(col, Color.white, 0.25f);
-        stripImg.raycastTarget = false;
-        var t = Text(go.transform, "Label", label, 26, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, sz);
-        t.color = new Color(0.86f, 0.89f, 0.95f);
-        Stretch(t.rectTransform);
-        return go.GetComponent<Button>();
-    }
-
-    static GameObject Panel(Transform parent, string name, string title, out Transform root)
-    {
-        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-        go.transform.SetParent(parent, false);
-        Stretch(go.GetComponent<RectTransform>());
-        go.GetComponent<Image>().color = new Color(0.015f, 0.025f, 0.05f, 0.85f);
-        Text(go.transform, "Title", title, 72, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0, 120), new Vector2(800, 100));
-        root = go.transform;
-        return go;
     }
 }

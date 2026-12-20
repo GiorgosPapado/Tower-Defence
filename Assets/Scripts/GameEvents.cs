@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Notifications for the presentation layer. Gameplay raises each one after its own logic has run and never reads
-/// anything back, so listeners cannot change what the simulation does.
+/// anything back, so listeners cannot change what the simulation does. A listener that throws is logged and
+/// swallowed here, so a broken effect cannot stall gameplay.
 /// </summary>
 public static class GameEvents
 {
@@ -14,10 +15,16 @@ public static class GameEvents
     public static event Action<int> WaveStarted;
     public static event Action<int> MoneyChanged;
 
-    public static void RaiseEnemyKilled(Enemies enemy) { EnemyKilled?.Invoke(enemy); }
-    public static void RaiseEnemyLeaked(Enemies enemy) { EnemyLeaked?.Invoke(enemy); }
-    public static void RaiseTurretBuilt(GameObject turret) { TurretBuilt?.Invoke(turret); }
-    public static void RaiseShotFired(Turret turret) { ShotFired?.Invoke(turret); }
-    public static void RaiseWaveStarted(int wave) { WaveStarted?.Invoke(wave); }
-    public static void RaiseMoneyChanged(int money) { MoneyChanged?.Invoke(money); }
+    public static void RaiseEnemyKilled(Enemies enemy) { Raise(EnemyKilled, enemy); }
+    public static void RaiseEnemyLeaked(Enemies enemy) { Raise(EnemyLeaked, enemy); }
+    public static void RaiseTurretBuilt(GameObject turret) { Raise(TurretBuilt, turret); }
+    public static void RaiseShotFired(Turret turret) { Raise(ShotFired, turret); }
+    public static void RaiseWaveStarted(int wave) { Raise(WaveStarted, wave); }
+    public static void RaiseMoneyChanged(int money) { Raise(MoneyChanged, money); }
+
+    private static void Raise<T>(Action<T> handlers, T value)
+    {
+        try { handlers?.Invoke(value); }
+        catch (Exception e) { Debug.LogException(e); }
+    }
 }

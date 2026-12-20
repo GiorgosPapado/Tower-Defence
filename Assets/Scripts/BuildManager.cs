@@ -22,6 +22,9 @@ public class BuildManager : MonoBehaviour
 
     private TurretBlueprint turretToBuild;
 
+    /// <summary>Read by the UI to mark the chosen card.</summary>
+    public TurretBlueprint Selected { get { return turretToBuild; } }
+
     public bool CanBuild { get { return turretToBuild != null; } }
     public bool HasMoney { get { return turretToBuild != null && PlayerStats.Money >= turretToBuild.cost; } }
 

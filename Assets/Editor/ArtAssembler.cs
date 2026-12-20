@@ -91,7 +91,8 @@ public static class ArtAssembler
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = RenderSettings.fogColor;
         camera.fieldOfView = 45f;
-        camera.transform.position = new Vector3(18f, 35f, -8f);
+        // framed so the lowest and highest rows of pads stay clear of the HUD (see UiBuilder)
+        camera.transform.position = new Vector3(18f, 35f, -9.5f);
         camera.transform.rotation = Quaternion.Euler(61f, 0f, 0f);
         AddPostProcessing(camera);
     }
@@ -301,11 +302,9 @@ public static class ArtAssembler
 
         float top = ArtLibrary.Measure(model).max.y;
         Markings(visual, name, floor, glow);
-        // the two big types are flat domes from above: lit bars make them readable and show which way they face
-        if (name == "Tank" || name == "Boss")
-            foreach (float x in new[] { -0.22f, 0.22f })
-                ArtLibrary.Part(visual, "Stripe", ArtLibrary.Cube(), Accent("Stripe" + name, glow * 1.3f),
-                    new Vector3(x, top, 0.3f), new Vector3(0.08f, 0.03f, 0.45f));
+        // the two big types are flat domes from above, so each gets its own silhouette on top
+        if (name == "Tank") TankArmour(visual, floor, top, Accent("StripeTank", glow * 1.6f));
+        if (name == "Boss") BossCrown(visual, top, Accent("StripeBoss", glow * 2.4f));
         visual.SetParent(root.transform, false);
         ArtLibrary.Pool(root.transform, ArtLibrary.Glow("Under" + name, new Color(glow.r, glow.g, glow.b, 0.8f)),
             new Vector3(0f, floor + 0.02f / scale, 0f), 2.3f);
@@ -316,6 +315,47 @@ public static class ArtAssembler
         driver.animator = animator;
         driver.deathClip = ArtLibrary.Clip(role, "TurnOff");
         return true;
+    }
+
+    // Rectangular and olive: two treads, a deck and a squat turret.
+    static void TankArmour(Transform visual, float floor, float top, Material accent)
+    {
+        Mesh cube = ArtLibrary.Cube();
+        Material hull = ArtLibrary.Lit("TankHull", new Color(0.30f, 0.27f, 0.13f));
+        foreach (float x in new[] { -0.86f, 0.86f })
+        {
+            ArtLibrary.Part(visual, "Tread", cube, Metal(), new Vector3(x, floor + 0.38f, 0f), new Vector3(0.34f, 0.55f, 2.0f));
+            for (int i = 0; i < 6; i++)
+                ArtLibrary.Part(visual, "Link", cube, Plate(), new Vector3(x, floor + 0.68f, -0.8f + i * 0.32f),
+                    new Vector3(0.37f, 0.06f, 0.14f));
+        }
+        ArtLibrary.Part(visual, "Deck", cube, hull, new Vector3(0f, top, -0.05f), new Vector3(1.55f, 0.2f, 1.9f));
+        ArtLibrary.Part(visual, "Cab", ArtLibrary.Prism(8, 0.75f), hull, new Vector3(0f, top + 0.1f, -0.2f),
+            new Vector3(1.0f, 0.34f, 1.0f));
+        ArtLibrary.Part(visual, "Cannon", cube, Metal(), new Vector3(0f, top + 0.27f, 0.6f), new Vector3(0.2f, 0.18f, 1.1f));
+        foreach (float x in new[] { -0.55f, 0.55f })
+            ArtLibrary.Part(visual, "Lamp", cube, accent, new Vector3(x, top + 0.12f, 0.82f), new Vector3(0.24f, 0.06f, 0.1f));
+    }
+
+    // Spiked and crimson: a star-shaped outline with a glowing core.
+    static void BossCrown(Transform visual, float top, Material accent)
+    {
+        Material carapace = ArtLibrary.Lit("BossCarapace", new Color(0.30f, 0.035f, 0.055f));
+        Material bone = ArtLibrary.Lit("BossSpike", new Color(0.50f, 0.45f, 0.40f));
+        ArtLibrary.Part(visual, "Carapace", ArtLibrary.Prism(6, 0.7f), carapace, new Vector3(0f, top - 0.05f, 0f),
+            new Vector3(1.8f, 0.3f, 1.8f));
+        Mesh spike = ArtLibrary.Prism(4, 0.05f);
+        for (int i = 0; i < 6; i++)
+        {
+            float angle = 30f + i * 60f;
+            Quaternion turn = Quaternion.Euler(0f, angle, 0f);
+            ArtLibrary.Part(visual, "Spike", spike, bone, turn * new Vector3(0f, top, 0.78f), new Vector3(0.42f, 0.85f, 0.3f),
+                new Vector3(78f, angle, 0f));
+        }
+        ArtLibrary.Part(visual, "CoreRing", ArtLibrary.Ring(6, 0.7f), accent, new Vector3(0f, top + 0.27f, 0f),
+            new Vector3(1.1f, 1f, 1.1f));
+        ArtLibrary.Part(visual, "Core", ArtLibrary.Prism(6, 0.5f), accent, new Vector3(0f, top + 0.22f, 0f),
+            new Vector3(0.5f, 0.22f, 0.5f));
     }
 
     // Three rigs cover five enemy types: the armoured one gets plating and the boss gets cannons.
