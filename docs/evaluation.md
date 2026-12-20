@@ -1,5 +1,7 @@
 # Evaluation results
 
+> **These results describe an earlier version of the game.** Turret prices and enemy types have changed since (Armored and Boss enemies were added), and the shipped policy was retrained. They have not been re-evaluated for the current game. The source report `docs/evaluation/builder-eval.md` is no longer in the working tree; it is in git history.
+
 Evaluation on seeds 1-30 (N = 30 per cell), in the headless fixed-step simulation (0.133 s per frame). "HP x" is the multiplier on all enemy health (plus a +-5% per-seed jitter); all turret types allowed. Copied from section 1 of `docs/evaluation/builder-eval.md`:
 
 | HP x | Allowed | Policy | N | Win rate [Wilson 95%] | Lives | Waves cleared | Return | Money spent | Turrets std/missile/laser | Wall s |
