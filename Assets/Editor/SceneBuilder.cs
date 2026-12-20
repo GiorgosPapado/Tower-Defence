@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Generates every asset (materials, prefabs, waves) and the Main scene from code. The third-party models listed in
+/// Generates every asset (materials, prefabs, waves) and the Main and Title scenes from code. The third-party models listed in
 /// docs/third-party-assets.md only dress it (ArtAssembler, ArtMap); without them it builds from primitives.
 /// Run: Unity -executeMethod SceneBuilder.Build
 /// </summary>
@@ -188,10 +188,16 @@ public static class SceneBuilder
         Material ringMat = Mat("RangeRing", Color.white, ArtAssembler.EffectShader);
         foreach (Material m in new[] { ghostOk, ghostNo, ringMat }) ArtLibrary.Additive(m);
         UiBuilder.Build(shop, paused, manager, spawner, builderAi, ghostOk, ghostNo, ringMat);
+        AudioForge.Place();
 
         // save
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true) };
+        TitleBuilder.Build();   // reuses this scene's map as its backdrop
+        EditorBuildSettings.scenes = new[]
+        {
+            new EditorBuildSettingsScene(TitleBuilder.ScenePath, true),   // index 0: the player starts here
+            new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true),
+        };
         AssetDatabase.SaveAssets();
         Debug.Log("BUILD OK: nodes=" + nodeCount + " path cells=" + pathCells.Count + " waves=" + waves.Count);
     }

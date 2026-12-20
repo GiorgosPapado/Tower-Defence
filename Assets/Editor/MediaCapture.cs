@@ -24,6 +24,7 @@ public static class MediaCapture
         public float along;       // how far down the path the front of the group is, 0..1
         public bool boss, hud, build;
         public string panel;       // a modal to open
+        public bool title;         // the title scene, as saved
         public Vector3 camera;    // offset from the leading enemy; zero keeps the game camera
         public float pitch, fov;
     }
@@ -60,6 +61,16 @@ public static class MediaCapture
         foreach (string panel in new[] { "PausePanel", "WinPanel", "AboutPanel" })
             Render(new Shot { name = panel, seed = 11, turrets = 9, enemies = 8, along = 0.4f, hud = true, panel = panel },
                 dir + "/" + panel.ToLowerInvariant() + ".png");
+    }
+
+    /// <summary>The title screen and its credits, into docs/media/ui.</summary>
+    public static void CaptureTitle()
+    {
+        const string dir = "docs/media/ui";
+        Directory.CreateDirectory(dir);
+        Render(new Shot { name = "title", title = true, hud = true }, dir + "/title.png");
+        Render(new Shot { name = "credits", title = true, hud = true, panel = "CreditsPanel" }, dir + "/credits.png");
+        Render(new Shot { name = "howto", title = true, hud = true, panel = "HowToPanel" }, dir + "/howto.png");
     }
 
     // Shows the placement preview, an info panel and a toast, which normally need a pointer.
@@ -148,7 +159,7 @@ public static class MediaCapture
 
     static void Render(Shot shot, string path)
     {
-        EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+        EditorSceneManager.OpenScene(shot.title ? TitleBuilder.ScenePath : "Assets/Scenes/Main.unity");
         UnityEngine.Random.InitState(shot.seed);
         Camera cam = Camera.main;
         if (shot.camera != Vector3.zero)
@@ -156,7 +167,7 @@ public static class MediaCapture
             cam.transform.rotation = Quaternion.Euler(shot.pitch, 0f, 0f);
             cam.fieldOfView = shot.fov;
         }
-        Vector3 front = Dress(shot, cam);
+        Vector3 front = shot.title ? Vector3.zero : Dress(shot, cam);
         if (shot.camera != Vector3.zero) cam.transform.position = front + shot.camera;
 
         if (shot.build) ShowBuildState();

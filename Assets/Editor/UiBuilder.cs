@@ -25,15 +25,12 @@ public static class UiBuilder
         line = UiSprites.Outline();
         bar = UiSprites.Bar();
 
-        new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-        var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-        var scaler = canvasGo.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = 0.5f;
+        CanvasScaler scaler = CreateCanvas();
+        GameObject canvasGo = scaler.gameObject;
         Transform ui = canvasGo.transform;
+        var flow = canvasGo.AddComponent<SceneFlow>();
+        flow.ai = ai;
+        var sound = canvasGo.AddComponent<SoundControls>();
 
         Resources(ui);
         var controls = canvasGo.AddComponent<Toasts>();
@@ -43,16 +40,91 @@ public static class UiBuilder
         TopControls(ui, paused, ai, out GameObject about);
         Inspector(ui, cards, controls, ghostOk, ghostNo, ringMaterial);
 
-        TMP_Text hint = Label(ui, "Hint", "1  2  3  select      Esc  cancel\nF  speed      P  pause      B  AI", 16,
-            Theme.Muted, BottomLeft, new Vector2(24f, 24f), new Vector2(340f, 48f), TextAlignmentOptions.BottomLeft);
+        TMP_Text hint = Label(ui, "Hint", "1  2  3  select      Esc  cancel\nF  speed      P  pause      B  AI\n"
+            + "Wheel  zoom      Middle drag  pan", 16,
+            Theme.Muted, BottomLeft, new Vector2(24f, 24f), new Vector2(340f, 72f), TextAlignmentOptions.BottomLeft);
         hint.lineSpacing = 8f;
 
         // modal cards last, so they draw over the HUD
         AboutCard(about);
-        PauseCard(ui, paused, scaler);
-        manager.gameOverUI = EndCard(ui, "GameOverPanel", "OUTPOST LOST", Theme.Danger, "Retry", spawner);
-        manager.winUI = EndCard(ui, "WinPanel", "OUTPOST HELD", Theme.Teal, "Play again", spawner);
+        PauseCard(ui, paused, scaler, flow, sound);
+        manager.gameOverUI = EndCard(ui, "GameOverPanel", "OUTPOST LOST", Theme.Danger, "Retry", spawner, flow);
+        manager.winUI = EndCard(ui, "WinPanel", "OUTPOST HELD", Theme.Teal, "Play again", spawner, flow);
+        Finish(canvasGo);
+    }
 
+    // ---------- title screen ----------
+
+    public static void Title(string credits)
+    {
+        fill = UiSprites.Fill();
+        line = UiSprites.Outline();
+        bar = UiSprites.Bar();
+        CanvasScaler scaler = CreateCanvas();
+        Transform ui = scaler.transform;
+        var flow = scaler.gameObject.AddComponent<SceneFlow>();
+        var sound = scaler.gameObject.AddComponent<SoundControls>();
+        scaler.gameObject.AddComponent<UiOptions>().scaler = scaler;
+
+        Transform card = Card(ui, "Menu", Left, new Vector2(96f, 0f), new Vector2(480f, 704f));
+        Label(card, "Title", "OUTPOST", 72, Theme.Text, Top, new Vector2(0f, -48f), new Vector2(440f, 88f),
+            TextAlignmentOptions.Center).characterSpacing = 12f;
+        Label(card, "Subtitle", "TOWER DEFENCE", 20, Theme.Muted, Top, new Vector2(0f, -136f), new Vector2(440f, 28f),
+            TextAlignmentOptions.Center).characterSpacing = 24f;
+        Picture(card, "Accent", bar, Theme.Gold, Top, new Vector2(0f, -184f), new Vector2(64f, 4f));
+
+        Button play = Btn(card, "Play", "Play", Top, new Vector2(0f, -224f), new Vector2(384f, 80f), 32, Theme.Gold);
+        UnityEventTools.AddPersistentListener(play.onClick, new UnityAction(flow.Play));
+        Button watch = Btn(card, "Watch", "Watch the AI play", Top, new Vector2(0f, -320f), new Vector2(384f, 64f), 24, Theme.Teal);
+        UnityEventTools.AddPersistentListener(watch.onClick, new UnityAction(flow.WatchAi));
+
+        Transform how = Modal(ui, "HowToPanel", "HOW TO PLAY", Theme.Teal, new Vector2(800f, 640f));
+        Body(how, "Hold the outpost through 8 waves. Every robot that reaches the exit costs one life.\n\n"
+            + "Pick a turret (1, 2, 3 or the cards) and click a pad beside the road. Robots you destroy pay for more.\n\n"
+            + "Standard: cheap, fast fire.\nMissile: splash damage on groups.\nLaser: a beam that slows.\n"
+            + "Armoured robots shrug off small hits.\n\n"
+            + "Esc cancel, F speed, P pause, B AI on or off, M mute.\nWheel zooms, middle drag or WASD pans.", 456f);
+        Open(card, "How", "How to play", new Vector2(0f, -400f), how);
+        Transform creditCard = Modal(ui, "CreditsPanel", "CREDITS", Theme.Teal, new Vector2(800f, 640f));
+        Body(creditCard, credits, 432f);
+        Open(card, "Credits", "Credits", new Vector2(0f, -480f), creditCard);
+
+        SoundRow(card, sound, -600f, 384f);
+        how.parent.SetAsLastSibling();
+        creditCard.parent.SetAsLastSibling();
+        Finish(scaler.gameObject);
+    }
+
+    static void Body(Transform card, string text, float height)
+    {
+        var body = Label(card, "Body", text, 20, Theme.Muted, Top, new Vector2(0f, -124f), new Vector2(704f, height),
+            TextAlignmentOptions.TopLeft);
+        body.textWrappingMode = TextWrappingModes.Normal;
+        Button close = Btn(card, "Close", "Close", Bottom, new Vector2(0f, 24f), new Vector2(200f, 56f), 22, Theme.Teal);
+        UnityEventTools.AddBoolPersistentListener(close.onClick, card.parent.gameObject.SetActive, false);
+    }
+
+    static void Open(Transform menu, string name, string text, Vector2 pos, Transform modal)
+    {
+        Button button = Btn(menu, name, text, Top, pos, new Vector2(384f, 64f), 24, Theme.Teal);
+        UnityEventTools.AddBoolPersistentListener(button.onClick, modal.parent.gameObject.SetActive, true);
+    }
+
+    static CanvasScaler CreateCanvas()
+    {
+        new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+        var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        var scaler = canvasGo.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+        return scaler;
+    }
+
+    static void Finish(GameObject canvasGo)
+    {
         foreach (Transform t in canvasGo.GetComponentsInChildren<Transform>(true))
             t.gameObject.layer = LayerMask.NameToLayer("UI");
         // keys belong to the game, not to UI focus
@@ -236,9 +308,22 @@ public static class UiBuilder
         UnityEventTools.AddBoolPersistentListener(close.onClick, shade.gameObject.SetActive, false);
     }
 
-    static void PauseCard(Transform ui, Paused paused, CanvasScaler scaler)
+    static void SoundRow(Transform card, SoundControls sound, float y, float width)
     {
-        Transform card = Modal(ui, "PausePanel", "PAUSED", Theme.Gold, new Vector2(480f, 376f));
+        float half = (width - 8f) / 2f;
+        Button mute = Btn(card, "Mute", "Sound: On", Top, new Vector2(-(half + 8f) / 2f, y), new Vector2(half, 56f), 20, Theme.Teal);
+        UnityEventTools.AddPersistentListener(mute.onClick, new UnityAction(sound.ToggleMute));
+        Button volume = Btn(card, "Volume", "Volume: 75%", Top, new Vector2((half + 8f) / 2f, y), new Vector2(half, 56f), 20,
+            Theme.Teal);
+        UnityEventTools.AddPersistentListener(volume.onClick, new UnityAction(sound.CycleVolume));
+        // the pause card and the title screen are in different scenes, so each has one pair of labels
+        sound.muteLabel = mute.GetComponentInChildren<TMP_Text>();
+        sound.volumeLabel = volume.GetComponentInChildren<TMP_Text>();
+    }
+
+    static void PauseCard(Transform ui, Paused paused, CanvasScaler scaler, SceneFlow flow, SoundControls sound)
+    {
+        Transform card = Modal(ui, "PausePanel", "PAUSED", Theme.Gold, new Vector2(480f, 528f));
         var options = scaler.gameObject.AddComponent<UiOptions>();
         options.scaler = scaler;
         Button resume = Btn(card, "Resume", "Resume", Top, new Vector2(0f, -128f), new Vector2(360f, 64f), 26, Theme.Gold);
@@ -249,10 +334,14 @@ public static class UiBuilder
         Button size = Btn(card, "Size", "UI size: 100%", Top, new Vector2(0f, -288f), new Vector2(360f, 56f), 20, Theme.Teal);
         UnityEventTools.AddPersistentListener(size.onClick, new UnityAction(options.CycleScale));
         options.scaleLabel = size.GetComponentInChildren<TMP_Text>();
+        SoundRow(card, sound, -360f, 360f);
+        Button menu = Btn(card, "Menu", "Menu", Top, new Vector2(0f, -440f), new Vector2(360f, 56f), 22, Theme.Teal);
+        UnityEventTools.AddPersistentListener(menu.onClick, new UnityAction(flow.ToMenu));
         paused.ui = card.parent.gameObject;
     }
 
-    static GameObject EndCard(Transform ui, string name, string title, Color accent, string action, WaveSpawner spawner)
+    static GameObject EndCard(Transform ui, string name, string title, Color accent, string action, WaveSpawner spawner,
+        SceneFlow flow)
     {
         Transform card = Modal(ui, name, title, accent, new Vector2(560f, 440f));
         GameObject shade = card.parent.gameObject;
@@ -271,8 +360,10 @@ public static class UiBuilder
             TextAlignmentOptions.Center);
         var over = shade.AddComponent<GameOver>();
         over.roundsText = rounds;
-        Button retry = Btn(card, "Retry", action, Bottom, new Vector2(0f, 32f), new Vector2(360f, 64f), 26, accent);
+        Button retry = Btn(card, "Retry", action, Bottom, new Vector2(-92f, 32f), new Vector2(264f, 64f), 26, accent);
         UnityEventTools.AddPersistentListener(retry.onClick, new UnityAction(over.Retry));
+        Button menu = Btn(card, "Menu", "Menu", Bottom, new Vector2(140f, 32f), new Vector2(168f, 64f), 24, Theme.Teal);
+        UnityEventTools.AddPersistentListener(menu.onClick, new UnityAction(flow.ToMenu));
         return shade;
     }
 
