@@ -28,6 +28,9 @@ public class SceneFlow : MonoBehaviour
 
     public void WatchAi() { Load(GameScene, true); }
 
+    /// <summary>Desktop players only; a browser tab cannot be closed by the page, so the button is hidden there.</summary>
+    public void Quit() { Application.Quit(); }
+
     public void ToMenu() { Load(TitleScene, false); }
 
     private static void Load(string scene, bool watch)
