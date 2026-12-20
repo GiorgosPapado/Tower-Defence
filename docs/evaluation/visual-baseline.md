@@ -73,6 +73,18 @@ After these runs, photo mode, mesh and texture compression and the size settings
 
 Visible triangles in the capture shots are at most 149,741 (2560x1080, crowded), inside the 150,000 budget with little margin. Draw calls, heap size, load time and frame rate were not measured. The build was served locally and returned HTTP 200, but was not opened in a browser.
 
+## Phase 7: final test run
+
+Measured 2026-12-20 on the same laptop (AC power), `-nographics`, at commit `5a56b2f` with only documentation changed.
+
+- EditMode 79: 78 passed, 0 failed, 1 explicit record test skipped. PlayMode 32: 26 passed, 0 failed, 6 skipped. `dotnet test ci/Core.Tests` (run alongside the Unity suites): 13 passed.
+- Both goldens matched; neither was re-recorded.
+- **Headless cost: the +10% limit is still not met** by the baseline method. Inside the full PlayMode suite the mean was 1.66 s per episode against a limit of 1.62 s (+13% on 1.47 s). One re-measurement alone gave 1.65 s, against the Phase 0 alone median of 1.64 s. Both are far below the 2.17 s median recorded for phases 0-6; the reason for the difference was not investigated, and single runs do not settle it.
+
+**Accepted deviation (user, 2026-12-20: "yes accept the slower training runs").** The +10% headless target is not met and the slower runs are accepted. The acceptance was given for a slowdown of about +30% (2.17 s against 1.64 s alone, phases 0-6). The later re-measurement above is smaller: +13% inside the full suite (1.66 s against 1.47 s), the baseline method. Game results are unchanged as far as the two goldens pin them.
+
+After this run `MediaRecorderTests.Record_Gameplay_Frames` (explicit, records video frames, not a check) was added. A full PlayMode run would now list it as one more skipped test; that run was not made.
+
 ## Goldens
 
 | File | Pins | Record test |
@@ -81,3 +93,5 @@ Visible triangles in the capture shots are at most 149,741 (2560x1080, crowded),
 | `Assets/Tests/EditMode/Golden/scene_invariants.json` | Nodes, slot order, path, colliders, enemy and turret stats | `ArtInvariantTests.Record_Scene_Invariants` |
 
 Both were recorded on this base and their compare tests passed in separate editor runs. They pin current behaviour, not correctness. Record again only for an intended gameplay or policy change, with `-testFilter <record test>`, and review the diff.
+
+Browser check (main session, 2026-12-20, Chrome): the build loaded, the AI played into wave 2, zoom and photo mode worked, the ?embed=1 layout was correct after the fix, no console errors, no requests to other hosts. Frame rate and load time were not measured. The 30-45 s trailer is kept outside git (build/media/); no live link yet.
