@@ -13,7 +13,17 @@ using UnityEngine;
 /// </summary>
 public static class WebGLBuilder
 {
-    const string Report = "docs/media/build-size.md";
+    const string Report = "docs/media/phase6/build-size.md";
+    const string Template = "PROJECT:Showcase";
+
+    // Poster and fallback pictures of the page template, taken from the committed captures and recompressed.
+    static readonly string[,] Pictures =
+    {
+        { "docs/media/phase6/01-overview.png", "poster.jpg" },
+        { "docs/media/phase6/02-battle.png", "shot-battle.jpg" },
+        { "docs/media/phase6/03-turrets.png", "shot-turrets.jpg" },
+        { "docs/media/phase6/04-boss.png", "shot-boss.jpg" },
+    };
 
     public static void Build()
     {
@@ -23,6 +33,12 @@ public static class WebGLBuilder
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
         PlayerSettings.WebGL.dataCaching = false;
+        PlayerSettings.WebGL.template = Template;
+        PlayerSettings.SetIl2CppCodeGeneration(UnityEditor.Build.NamedBuildTarget.WebGL,
+            UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
+        PlayerSettings.SplashScreen.show = false;  // optional from Unity 6; its logo alone is megabytes of data
+        // The visitor downloads the build, so size matters more than the last bit of speed.
+        UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO;
 
         string dir = Environment.GetEnvironmentVariable("TD_BUILD_DIR");
         if (string.IsNullOrEmpty(dir)) dir = "build/WebGL";
@@ -48,7 +64,21 @@ public static class WebGLBuilder
             EditorApplication.Exit(1);
             return;
         }
+        WritePictures(dir);
         WriteSizes(dir);
+    }
+
+    static void WritePictures(string dir)
+    {
+        for (int i = 0; i < Pictures.GetLength(0); i++)
+        {
+            var picture = new Texture2D(2, 2);
+            if (File.Exists(Pictures[i, 0]) && picture.LoadImage(File.ReadAllBytes(Pictures[i, 0])))
+                File.WriteAllBytes(Path.Combine(dir, Pictures[i, 1]), picture.EncodeToJPG(78));
+            else
+                Debug.LogWarning("WEBGL: missing page picture " + Pictures[i, 0]);
+            UnityEngine.Object.DestroyImmediate(picture);
+        }
     }
 
     // The output folder is deleted before building, so only an empty folder or an earlier WebGL build is accepted.
@@ -77,6 +107,8 @@ public static class WebGLBuilder
         foreach (FileInfo f in files)
             md.Append("| `" + f.FullName.Substring(root.Length + 1).Replace('\\', '/') + "` | " + f.Length + " |\n");
         md.Append("| **Total** | **" + total + "** |\n");
+        long played = files.Where(f => !f.Name.EndsWith(".jpg")).Sum(f => f.Length);
+        md.Append("\nDownloaded to play (everything except the page pictures): **" + played + "** bytes; budget 15,000,000.\n");
 
         Directory.CreateDirectory(Path.GetDirectoryName(Report));
         File.WriteAllText(Report, md.ToString());

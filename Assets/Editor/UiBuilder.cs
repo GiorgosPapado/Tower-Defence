@@ -41,9 +41,10 @@ public static class UiBuilder
         Inspector(ui, cards, controls, ghostOk, ghostNo, ringMaterial);
 
         TMP_Text hint = Label(ui, "Hint", "1  2  3  select      Esc  cancel\nF  speed      P  pause      B  AI\n"
-            + "Wheel  zoom      Middle drag  pan", 16,
-            Theme.Muted, BottomLeft, new Vector2(24f, 24f), new Vector2(340f, 72f), TextAlignmentOptions.BottomLeft);
+            + "Wheel  zoom      Middle drag  pan\nH  hide HUD", 16,
+            Theme.Muted, BottomLeft, new Vector2(24f, 24f), new Vector2(340f, 96f), TextAlignmentOptions.BottomLeft);
         hint.lineSpacing = 8f;
+        canvasGo.AddComponent<PhotoMode>();
 
         // modal cards last, so they draw over the HUD
         AboutCard(about);
@@ -83,7 +84,7 @@ public static class UiBuilder
             + "Pick a turret (1, 2, 3 or the cards) and click a pad beside the road. Robots you destroy pay for more.\n\n"
             + "Standard: cheap, fast fire.\nMissile: splash damage on groups.\nLaser: a beam that slows.\n"
             + "Armoured robots shrug off small hits.\n\n"
-            + "Esc cancel, F speed, P pause, B AI on or off, M mute.\nWheel zooms, middle drag or WASD pans.", 456f);
+            + "Esc cancel, F speed, P pause, B AI on or off, M mute, H hides the HUD.\nWheel zooms, middle drag or WASD pans.", 456f);
         Open(card, "How", "How to play", new Vector2(0f, -400f), how);
         Transform creditCard = Modal(ui, "CreditsPanel", "CREDITS", Theme.Teal, new Vector2(800f, 640f));
         Body(creditCard, credits, 432f);

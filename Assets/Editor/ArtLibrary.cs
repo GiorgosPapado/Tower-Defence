@@ -73,8 +73,11 @@ public static class ArtLibrary
         if (importer == null) return;
         var type = path.EndsWith("_Normal.png") ? TextureImporterType.NormalMap : TextureImporterType.Default;
         bool leaves = path.Contains("Leaf") || path.Contains("Grass");
-        if (importer.textureType == type && importer.maxTextureSize == 1024 && importer.alphaIsTransparency == leaves)
+        if (importer.textureType == type && importer.maxTextureSize == 1024 && importer.alphaIsTransparency == leaves
+            && importer.crunchedCompression)
             return;
+        importer.crunchedCompression = true;   // about half the download of plain block compression
+        importer.compressionQuality = 75;
         importer.textureType = type;
         importer.maxTextureSize = 1024;
         importer.alphaIsTransparency = leaves;
@@ -88,8 +91,10 @@ public static class ArtLibrary
         bool rigged = Path.GetFileName(path).StartsWith("Enemy_");
         var animation = rigged ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
         if (importer.animationType == animation && !importer.importCameras && !importer.addCollider
-            && importer.generateMeshLods && (!rigged || importer.clipAnimations.Length > 0))
+            && importer.generateMeshLods && importer.meshCompression == ModelImporterMeshCompression.Medium
+            && (!rigged || importer.clipAnimations.Length > 0))
             return;
+        importer.meshCompression = ModelImporterMeshCompression.Medium;   // download size
         importer.generateMeshLods = true;   // reduced index ranges, used to stay inside the triangle budget
         importer.importCameras = false;
         importer.importLights = false;
@@ -134,7 +139,9 @@ public static class ArtLibrary
         if (role.EndsWith(".gun")) return 3;
         if (role.StartsWith("prop.") || role == "enemy.grunt" || role == "enemy.armored") return 2;
         if (role.StartsWith("enemy.")) return 1;
-        return role.StartsWith("decor.pine") || role.StartsWith("decor.deadtree") ? 1 : 0;
+        if (role.StartsWith("decor.pebble")) return 2;
+        if (role.StartsWith("decor.rock") || role.StartsWith("decor.grass")) return 1;
+        return role.StartsWith("decor.pine") || role.StartsWith("decor.deadtree") ? 2 : 0;
     }
 
     /// <summary>The looping controller for an enemy model: its walk clip, or idle for the flying drone.</summary>

@@ -2,15 +2,18 @@ using UnityEngine;
 
 /// <summary>
 /// Frames the whole map at load, then: WASD / arrows or a middle-button drag pan, the mouse wheel zooms smoothly.
-/// The camera keeps its authored angle; it looks at a focus point on the ground that is clamped to the map, with
-/// more room the further in the player has zoomed. Uses unscaled time so it works while paused.
+/// The camera keeps its authored angle, tipping a little flatter when very close to show the models. It looks at a
+/// focus point on the ground that is clamped to the map, with more room the further in the player has zoomed.
+/// Uses unscaled time so it works while paused.
 /// </summary>
 public class CameraController : MonoBehaviour
 {
     public float panSpeed = 25f;
-    public float zoomStep = 4f;
+    public float zoomRatio = 0.85f;   // distance per wheel notch, so the steps get finer close up
     public float smoothTime = 0.12f;
-    public float minDistance = 16f;
+    public float minDistance = 8f;    // closer than this the camera can end up inside the tall trees
+    public float closePitch = 48f;
+    public float pitchDistance = 22f; // below this distance the pitch eases towards closePitch
     public Vector2 xLimits = new Vector2(0f, 36f);   // the map on the ground plane
     public Vector2 zLimits = new Vector2(0f, 27f);
 
@@ -22,10 +25,12 @@ public class CameraController : MonoBehaviour
     private float homeDistance, distance, targetDistance, distanceVelocity;
     private Vector3 target;
     private Vector3 lastMouse;
+    private Vector3 angles;
 
     private void Start()
     {
         view = GetComponent<Camera>();
+        angles = transform.eulerAngles;
         Vector3 forward = transform.forward;
         float length = forward.y < -0.01f ? -transform.position.y / forward.y : 40f;
         home = focus = target = transform.position + forward * length;
@@ -54,7 +59,8 @@ public class CameraController : MonoBehaviour
         if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) pan.z -= 1f;
         if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) pan.x += 1f;
         if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) pan.x -= 1f;
-        target += pan * panSpeed * dt;
+        // slower when close, so the view can still be framed precisely
+        target += pan * panSpeed * Mathf.Clamp(distance / homeDistance, 0.35f, 1.15f) * dt;
 
         Vector3 mouse = Input.mousePosition;
         if (Input.GetMouseButton(2) && !Input.GetMouseButtonDown(2)
@@ -67,7 +73,7 @@ public class CameraController : MonoBehaviour
         lastMouse = mouse;
 
         float wheel = Input.mouseScrollDelta.y;
-        if (wheel != 0f) targetDistance -= Mathf.Sign(wheel) * zoomStep;
+        if (wheel != 0f) targetDistance *= wheel > 0f ? zoomRatio : 1f / zoomRatio;
         targetDistance = Mathf.Clamp(targetDistance, minDistance, homeDistance * 1.15f);
 
         target = Clamp(target, targetDistance);
@@ -78,7 +84,7 @@ public class CameraController : MonoBehaviour
 
     private Vector3 Clamp(Vector3 point, float at)
     {
-        float zoomedIn = 1f - at / homeDistance;
+        float zoomedIn = Mathf.InverseLerp(homeDistance, minDistance, at);
         point.x = ClampAxis(point.x, home.x, xLimits, zoomedIn);
         point.z = ClampAxis(point.z, home.z, zLimits, zoomedIn);
         point.y = home.y;
@@ -95,8 +101,14 @@ public class CameraController : MonoBehaviour
         return true;
     }
 
+    public static float Pitch(float distance, float authored, float close, float from, float min)
+    {
+        return Mathf.Lerp(authored, close, Mathf.InverseLerp(from, min, distance));
+    }
+
     private void Apply()
     {
+        transform.rotation = Quaternion.Euler(Pitch(distance, angles.x, closePitch, pitchDistance, minDistance), angles.y, 0f);
         transform.position = focus - transform.forward * distance;
     }
 }
