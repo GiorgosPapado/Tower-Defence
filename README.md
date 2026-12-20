@@ -4,6 +4,8 @@ A 3D tower defence game made in Unity. Place turrets on build nodes, earn money 
 
 ## Headline result
 
+> **These results describe an earlier version of the game.** Turret prices and enemy types have changed since (Armored and Boss enemies were added), and the shipped policy was retrained. The numbers below, and the matching descriptions further down, have not been re-evaluated for the current game.
+
 On the tested setup (30 seeds per cell, headless fixed-step simulation), the trained builder policy ties a tuned heuristic that only builds the cheap Standard turret: both win 30/30 at every enemy-health scale from x1.0 to x1.7. The trained policy is worse than that heuristic on lives at x1.5 and x1.7. The tie says more about the game than the agent: it is effectively solved by spamming the cheap turret, so the evaluation cannot show the learned agent being better. Details: [docs/evaluation.md](docs/evaluation.md) and [docs/case-study.md](docs/case-study.md).
 
 [![CI](https://github.com/GiorgosPapado/Tower-Defence/actions/workflows/ci.yml/badge.svg)](https://github.com/GiorgosPapado/Tower-Defence/actions/workflows/ci.yml)

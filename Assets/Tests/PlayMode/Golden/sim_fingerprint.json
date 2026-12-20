@@ -1,0 +1,84 @@
+{
+    "cases": [
+        {
+            "id": "trained-seed4",
+            "seed": 4,
+            "allowed": 7,
+            "relativeJitter": 0.05000000074505806,
+            "policyName": "MlpPolicy",
+            "win": true,
+            "livesLeft": 10,
+            "wavesReached": 8,
+            "wavesCleared": 8,
+            "turretsByType": [
+                14,
+                3,
+                4
+            ],
+            "moneySpent": 3000,
+            "simSeconds": "209.898178",
+            "hitCap": false,
+            "hpMultiplier": "1.03620243"
+        },
+        {
+            "id": "heuristic-seed1",
+            "seed": 1,
+            "allowed": 7,
+            "relativeJitter": 0.0,
+            "policyName": "HeuristicPolicy",
+            "win": false,
+            "livesLeft": 0,
+            "wavesReached": 7,
+            "wavesCleared": 6,
+            "turretsByType": [
+                12,
+                1,
+                0
+            ],
+            "moneySpent": 1400,
+            "simSeconds": "116.6996",
+            "hitCap": false,
+            "hpMultiplier": "1"
+        },
+        {
+            "id": "random5004-seed4",
+            "seed": 4,
+            "allowed": 7,
+            "relativeJitter": 0.05000000074505806,
+            "policyName": "RandomPolicy",
+            "win": false,
+            "livesLeft": 0,
+            "wavesReached": 3,
+            "wavesCleared": 2,
+            "turretsByType": [
+                1,
+                2,
+                0
+            ],
+            "moneySpent": 500,
+            "simSeconds": "35.633358",
+            "hitCap": false,
+            "hpMultiplier": "1.03620243"
+        },
+        {
+            "id": "random5004-missile-seed4",
+            "seed": 4,
+            "allowed": 3,
+            "relativeJitter": 0.05000000074505806,
+            "policyName": "RandomPolicy",
+            "win": false,
+            "livesLeft": 0,
+            "wavesReached": 4,
+            "wavesCleared": 3,
+            "turretsByType": [
+                2,
+                2,
+                0
+            ],
+            "moneySpent": 600,
+            "simSeconds": "47.7668533",
+            "hitCap": false,
+            "hpMultiplier": "1.03620243"
+        }
+    ]
+}
