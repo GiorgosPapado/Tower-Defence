@@ -16,13 +16,13 @@ public static class WebGLBuilder
     const string Report = "docs/media/phase6/build-size.md";
     const string Template = "PROJECT:Showcase";
 
-    // Poster and fallback pictures of the page template, taken from the committed captures and recompressed.
+    // Poster and fallback pictures of the page template, taken from the current captures and recompressed.
     static readonly string[,] Pictures =
     {
-        { "docs/media/phase6/01-overview.png", "poster.jpg" },
-        { "docs/media/phase6/02-battle.png", "shot-battle.jpg" },
-        { "docs/media/phase6/03-turrets.png", "shot-turrets.jpg" },
-        { "docs/media/phase6/04-boss.png", "shot-boss.jpg" },
+        { "docs/media/gallery/current/01-overview.jpg", "poster.jpg" },
+        { "docs/media/gallery/current/02-battle.jpg", "shot-battle.jpg" },
+        { "docs/media/gallery/current/03-turrets.jpg", "shot-turrets.jpg" },
+        { "docs/media/gallery/current/04-boss.jpg", "shot-boss.jpg" },
     };
 
     public static void Build()
@@ -36,6 +36,7 @@ public static class WebGLBuilder
                 return;
             }
         SceneBuilder.Build();
+        Identity();
 
         // Gzip with the JavaScript decompressor works on GitHub Pages and on any static host.
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
@@ -80,6 +81,16 @@ public static class WebGLBuilder
         WriteSizes(dir);
     }
 
+    /// <summary>Name and version shared by every player this project builds.</summary>
+    internal const string ProductName = "Outpost";
+    internal const string Version = "1.0.0";
+
+    internal static void Identity()
+    {
+        PlayerSettings.productName = ProductName;
+        PlayerSettings.bundleVersion = Version;
+    }
+
     static bool WritePictures(string dir)
     {
         bool complete = true;
@@ -99,7 +110,8 @@ public static class WebGLBuilder
     }
 
     // The output folder is deleted before building, so only an empty folder or an earlier WebGL build is accepted.
-    static string RefuseDelete(string dir)
+    // A player folder is recognised by a marker file and a marker folder; the WebGL default is index.html and Build/.
+    internal static string RefuseDelete(string dir, string markerFile = "index.html", string markerFolder = "Build")
     {
         char sep = Path.DirectorySeparatorChar;
         string target = Path.GetFullPath(dir).TrimEnd('/', '\\') + sep;
@@ -107,8 +119,9 @@ public static class WebGLBuilder
         if (project.StartsWith(target, StringComparison.OrdinalIgnoreCase))
             return "TD_BUILD_DIR contains the project: " + target;
         if (!Directory.Exists(dir) || !Directory.EnumerateFileSystemEntries(dir).Any()) return null;
-        if (File.Exists(Path.Combine(dir, "index.html")) && Directory.Exists(Path.Combine(dir, "Build"))) return null;
-        return "TD_BUILD_DIR is not empty and is not an earlier WebGL build (no index.html and Build/): " + target;
+        if (File.Exists(Path.Combine(dir, markerFile)) && Directory.Exists(Path.Combine(dir, markerFolder))) return null;
+        return "TD_BUILD_DIR is not empty and is not an earlier build of this player (no " + markerFile + " and "
+            + markerFolder + "/): " + target;
     }
 
     // The .unityweb files are already gzip streams, so the file sizes are the bytes transferred.

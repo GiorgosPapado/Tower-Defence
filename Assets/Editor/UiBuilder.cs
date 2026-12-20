@@ -67,7 +67,7 @@ public static class UiBuilder
         var sound = scaler.gameObject.AddComponent<SoundControls>();
         scaler.gameObject.AddComponent<UiOptions>().scaler = scaler;
 
-        Transform card = Card(ui, "Menu", Left, new Vector2(96f, 0f), new Vector2(480f, 704f));
+        Transform card = Card(ui, "Menu", Left, new Vector2(96f, 0f), new Vector2(480f, 776f));
         Label(card, "Title", "OUTPOST", 72, Theme.Text, Top, new Vector2(0f, -48f), new Vector2(440f, 88f),
             TextAlignmentOptions.Center).characterSpacing = 12f;
         Label(card, "Subtitle", "TOWER DEFENCE", 20, Theme.Muted, Top, new Vector2(0f, -136f), new Vector2(440f, 28f),
@@ -91,6 +91,9 @@ public static class UiBuilder
         Open(card, "Credits", "Credits", new Vector2(0f, -480f), creditCard);
 
         SoundRow(card, sound, -600f, 384f);
+        Button quit = Btn(card, "Quit", "Quit", Top, new Vector2(0f, -672f), new Vector2(384f, 56f), 20, Theme.Danger);
+        UnityEventTools.AddPersistentListener(quit.onClick, new UnityAction(flow.Quit));
+        quit.gameObject.AddComponent<DesktopOnly>().shrinkParentBy = 72f;
         how.parent.SetAsLastSibling();
         creditCard.parent.SetAsLastSibling();
         Finish(scaler.gameObject);
