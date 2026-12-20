@@ -1,6 +1,6 @@
 # Third-party notices
 
-The MIT licence in `LICENSE` applies to the original code of this project only. The files below are under their own
+The all-rights-reserved terms in `LICENSE` apply to the original work of this project only. The files below are under their own
 licences. Details of the asset packs (URL, date, hash, files used) are in `docs/third-party-assets.md`.
 
 | Component | Author | Licence | Folder |
