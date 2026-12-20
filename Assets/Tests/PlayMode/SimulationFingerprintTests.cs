@@ -73,6 +73,7 @@ public class SimulationFingerprintTests
     [TearDown]
     public void Restore()
     {
+        Presentation.ForceOn = false;
         SimClock.ForceRestore();
         Difficulty.Reset();
         Time.timeScale = 1f;
@@ -101,6 +102,20 @@ public class SimulationFingerprintTests
                 failures.Add(c.id + "\n  golden: " + expected + "\n  now:    " + got);
         }
         Assert.IsEmpty(failures, "Simulation changed:\n" + string.Join("\n", failures));
+    }
+
+    [UnityTest]
+    public IEnumerator Presentation_Forced_On_Matches_The_Same_Golden_Entry()
+    {
+        Golden golden = JsonUtility.FromJson<Golden>(File.ReadAllText(GoldenPath));
+        Case trained = Cases[0];
+        Entry want = golden.cases.Find(e => e.id == trained.id);
+        Assert.IsNotNull(want, "Case missing from golden: " + trained.id);
+
+        Presentation.ForceOn = true;
+        EpisodeResult got = null;
+        yield return Play(trained, r => got = r);
+        Assert.AreEqual(ToResult(want), got, "The presentation layer changed the simulation");
     }
 
     [UnityTest, Explicit("Overwrites the golden"), Category("Record")]

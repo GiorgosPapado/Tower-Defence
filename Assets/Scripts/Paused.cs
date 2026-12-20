@@ -31,7 +31,7 @@ public class Paused : MonoBehaviour
         }
         else
         {
-            Time.timeScale = 1f;
+            Time.timeScale = SpeedControl.Speed;
         }
     }
 }

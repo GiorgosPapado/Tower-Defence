@@ -22,7 +22,8 @@ public static class MediaCapture
         public string name;
         public int seed, turrets, enemies;
         public float along;       // how far down the path the front of the group is, 0..1
-        public bool boss, hud;
+        public bool boss, hud, build;
+        public string panel;       // a modal to open
         public Vector3 camera;    // offset from the leading enemy; zero keeps the game camera
         public float pitch, fov;
     }
@@ -36,6 +37,100 @@ public static class MediaCapture
         new Shot { name = "04-boss", seed = 41, turrets = 14, enemies = 10, along = 0.83f, boss = true,
             camera = new Vector3(3f, 11f, -10f), pitch = 45f, fov = 42f },
     };
+
+    static int width = Width, height = Height;
+    static readonly Vector2Int[] UiSizes = { new Vector2Int(1280, 720), new Vector2Int(1920, 1080), new Vector2Int(2560, 1080) };
+
+    /// <summary>The HUD at three window sizes (16:9 twice and 21:9) plus the pause and end cards, into docs/media/ui.</summary>
+    public static void CaptureUi()
+    {
+        const string dir = "docs/media/ui";
+        Directory.CreateDirectory(dir);
+        foreach (Vector2Int size in UiSizes)
+        {
+            width = size.x;
+            height = size.y;
+            Render(new Shot { name = "hud", seed = 23, turrets = 14, enemies = 16, along = 0.62f, boss = true, hud = true },
+                dir + "/hud-" + width + "x" + height + ".png");
+        }
+        width = Width;
+        height = Height;
+        Render(new Shot { name = "build", seed = 11, turrets = 6, enemies = 8, along = 0.35f, hud = true, build = true },
+            dir + "/build-preview.png");
+        foreach (string panel in new[] { "PausePanel", "WinPanel", "AboutPanel" })
+            Render(new Shot { name = panel, seed = 11, turrets = 9, enemies = 8, along = 0.4f, hud = true, panel = panel },
+                dir + "/" + panel.ToLowerInvariant() + ".png");
+    }
+
+    // Shows the placement preview, an info panel and a toast, which normally need a pointer.
+    static void ShowBuildState()
+    {
+        var inspector = UnityEngine.Object.FindFirstObjectByType<BoardInspector>();
+        Node[] nodes = UnityEngine.Object.FindObjectsByType<Node>(FindObjectsSortMode.None)
+            .OrderBy(n => (n.transform.position - new Vector3(12f, 0f, 8f)).sqrMagnitude).ToArray();
+        Turret built = UnityEngine.Object.FindFirstObjectByType<Turret>();
+        inspector.Inspect(built);
+        Shop shop = UnityEngine.Object.FindFirstObjectByType<Shop>();
+        TurretBlueprint bp = shop.LaserLauncher;
+        var ghost = (GameObject)UnityEngine.Object.Instantiate(bp.prefab, nodes[0].GetBuildPosition(), Quaternion.identity);
+        foreach (Renderer r in ghost.GetComponentsInChildren<Renderer>())
+            if (r is MeshRenderer && r.name != "Glow") r.sharedMaterial = inspector.ghostAllowed;
+        LineRenderer ring = inspector.ring;
+        ring.enabled = true;
+        ring.positionCount = 72;
+        ring.startColor = ring.endColor = Theme.Teal;
+        float range = bp.prefab.GetComponent<Turret>().range;
+        for (int i = 0; i < 72; i++)
+            ring.SetPosition(i, nodes[0].transform.position
+                + new Vector3(Mathf.Cos(i * Mathf.PI / 36f) * range, 0.35f, Mathf.Sin(i * Mathf.PI / 36f) * range));
+        var toasts = UnityEngine.Object.FindFirstObjectByType<Toasts>();
+        toasts.Show("Not enough money: this turret costs $250.", Theme.Danger);
+    }
+
+    // The UI is drawn alone on black and on white to recover its alpha, then laid over the scene picture. Drawing it
+    // through the game camera would tonemap and vignette it, which the overlay canvas in the game does not get.
+    static void Overlay(Camera cam, Texture2D scene)
+    {
+        cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().renderPostProcessing = false;
+        cam.cullingMask = 1 << LayerMask.NameToLayer("UI");
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        RenderSettings.fog = false;
+        cam.backgroundColor = Color.black;
+        Color[] black = Read(cam).GetPixels();
+        cam.backgroundColor = Color.white;
+        Color[] white = Read(cam).GetPixels();
+        Color[] pixels = scene.GetPixels();
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            Color b = black[i].linear, w = white[i].linear, s = pixels[i].linear;
+            float through = Mathf.Clamp01(w.g - b.g);
+            pixels[i] = new Color(b.r + s.r * through, b.g + s.g * through, b.b + s.b * through).gamma;
+        }
+        scene.SetPixels(pixels);
+        scene.Apply();
+    }
+
+    static Texture2D Read(Camera cam)
+    {
+        var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+        cam.targetTexture = rt;
+        Canvas.ForceUpdateCanvases();
+        var request = new RenderPipeline.StandardRequest { destination = rt };
+        // The first frame can draw with shaders that are still compiling, so warm up before reading back.
+        for (int frame = 0; frame < 3; frame++)
+        {
+            if (RenderPipeline.SupportsRenderRequest(cam, request))
+                RenderPipeline.SubmitRenderRequest(cam, request);
+            else
+                cam.Render();
+        }
+        RenderTexture.active = rt;
+        var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+        tex.Apply();
+        RenderTexture.active = null;
+        return tex;
+    }
 
     public static void Capture()
     {
@@ -64,42 +159,37 @@ public static class MediaCapture
         Vector3 front = Dress(shot, cam);
         if (shot.camera != Vector3.zero) cam.transform.position = front + shot.camera;
 
-        // Overlay canvases are not part of a camera render.
+        if (shot.build) ShowBuildState();
+
+        // Overlay canvases are not part of a camera render. The scaler does not run here, so its rule is applied by hand.
         foreach (Canvas c in UnityEngine.Object.FindObjectsByType<Canvas>())
         {
             if (c.renderMode != RenderMode.ScreenSpaceOverlay) continue;
-            c.enabled = shot.hud;
+            var scaler = c.GetComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.enabled = false;
             c.renderMode = RenderMode.ScreenSpaceCamera;
             c.worldCamera = cam;
             c.planeDistance = 1f;
+            c.scaleFactor = Mathf.Sqrt(width / scaler.referenceResolution.x * (height / scaler.referenceResolution.y));
+            c.enabled = shot.hud;
+            if (shot.panel != null) c.transform.Find(shot.panel).gameObject.SetActive(true);
+            if (shot.panel == "WinPanel")
+                c.transform.Find("WinPanel/Card/Values").GetComponent<TMPro.TMP_Text>().text = "8 / 8\n7\n14\n$640";
         }
 
-        var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
-        cam.targetTexture = rt;
-        Canvas.ForceUpdateCanvases();
-        // The first frame can draw with shaders that are still compiling, so warm up before reading back.
         ShaderUtil.allowAsyncCompilation = false;
-        var request = new RenderPipeline.StandardRequest { destination = rt };
-        for (int frame = 0; frame < 3; frame++)
-        {
-            if (RenderPipeline.SupportsRenderRequest(cam, request))
-                RenderPipeline.SubmitRenderRequest(cam, request);
-            else
-                cam.Render();
-        }
-
-        RenderTexture.active = rt;
-        var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
-        tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
-        tex.Apply();
-        RenderTexture.active = null;
+        int everything = cam.cullingMask;
+        cam.cullingMask = everything & ~(1 << LayerMask.NameToLayer("UI"));
+        Texture2D tex = Read(cam);
+        string triangles = Triangles(cam);
+        if (shot.hud) Overlay(cam, tex);
         cam.targetTexture = null;
 
         int magenta = tex.GetPixels32().Count(p => p.r > 240 && p.g < 15 && p.b > 240);
         File.WriteAllBytes(path, tex.EncodeToPNG());
         Debug.Log("CAPTURE OK: " + path + " magenta pixels=" + magenta + " colorSpace=" + QualitySettings.activeColorSpace
             + " pipeline=" + (GraphicsSettings.currentRenderPipeline != null ? GraphicsSettings.currentRenderPipeline.name : "Built-in")
-            + " " + Triangles(cam));
+            + " " + triangles);
     }
 
     // Triangles of everything inside the camera frustum, with the heaviest meshes named (the budget is 150k).

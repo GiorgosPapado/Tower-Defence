@@ -1,0 +1,354 @@
+using TMPro;
+using UnityEditor.Events;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+/// <summary>
+/// Builds the HUD, build bar, panels and end cards of the Main scene. Design rules: reference 1920x1080 (match 0.5),
+/// an 8 px grid, Theme colours, one panel sprite. The bottom bar is at most 170 px tall so the lowest row of pads
+/// stays uncovered with the camera of ArtAssembler.Light.
+/// </summary>
+public static class UiBuilder
+{
+    static Sprite fill, line, bar;
+
+    static readonly Vector2 TopLeft = new Vector2(0f, 1f), Top = new Vector2(0.5f, 1f), TopRight = new Vector2(1f, 1f);
+    static readonly Vector2 Middle = new Vector2(0.5f, 0.5f), Right = new Vector2(1f, 0.5f), Left = new Vector2(0f, 0.5f);
+    static readonly Vector2 BottomLeft = new Vector2(0f, 0f), Bottom = new Vector2(0.5f, 0f), BottomRight = new Vector2(1f, 0f);
+
+    public static void Build(Shop shop, Paused paused, GameManager manager, WaveSpawner spawner,
+        BuilderController ai, Material ghostOk, Material ghostNo, Material ringMaterial)
+    {
+        fill = UiSprites.Fill();
+        line = UiSprites.Outline();
+        bar = UiSprites.Bar();
+
+        new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+        var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        var scaler = canvasGo.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+        Transform ui = canvasGo.transform;
+
+        Resources(ui);
+        var controls = canvasGo.AddComponent<Toasts>();
+        ToastCard(ui, controls);
+        WaveCard(ui, spawner, controls);
+        BuildBar cards = Cards(ui, shop, controls);
+        TopControls(ui, paused, ai, out GameObject about);
+        Inspector(ui, cards, controls, ghostOk, ghostNo, ringMaterial);
+
+        TMP_Text hint = Label(ui, "Hint", "1  2  3  select      Esc  cancel\nF  speed      P  pause      B  AI", 16,
+            Theme.Muted, BottomLeft, new Vector2(24f, 24f), new Vector2(340f, 48f), TextAlignmentOptions.BottomLeft);
+        hint.lineSpacing = 8f;
+
+        // modal cards last, so they draw over the HUD
+        AboutCard(about);
+        PauseCard(ui, paused, scaler);
+        manager.gameOverUI = EndCard(ui, "GameOverPanel", "OUTPOST LOST", Theme.Danger, "Retry", spawner);
+        manager.winUI = EndCard(ui, "WinPanel", "OUTPOST HELD", Theme.Teal, "Play again", spawner);
+
+        foreach (Transform t in canvasGo.GetComponentsInChildren<Transform>(true))
+            t.gameObject.layer = LayerMask.NameToLayer("UI");
+        // keys belong to the game, not to UI focus
+        foreach (Button b in canvasGo.GetComponentsInChildren<Button>(true))
+            b.navigation = new Navigation { mode = Navigation.Mode.None };
+    }
+
+    // ---------- HUD ----------
+
+    static void Resources(Transform ui)
+    {
+        Transform card = Card(ui, "Resources", TopLeft, new Vector2(24f, -16f), new Vector2(360f, 88f));
+        Icon(card, UiSprites.Coin(), Theme.Gold, Left, new Vector2(20f, 0f), 40f);
+        Caption(card, "CREDITS", Left, new Vector2(72f, 20f), 130f);
+        var money = Label(card, "Money", "$500", 32, Theme.Gold, Left, new Vector2(72f, -10f), new Vector2(130f, 40f),
+            TextAlignmentOptions.Left);
+        money.gameObject.AddComponent<MoneyUI>().moneyText = money;
+
+        Icon(card, UiSprites.Heart(), Theme.Danger, Left, new Vector2(208f, 0f), 36f);
+        Caption(card, "BASE", Left, new Vector2(256f, 20f), 96f);
+        var lives = Label(card, "Lives", "10 LIVES", 22, Theme.Text, Left, new Vector2(256f, -10f), new Vector2(100f, 40f),
+            TextAlignmentOptions.Left);
+        lives.gameObject.AddComponent<LifeUI>().livesText = lives;
+    }
+
+    static void WaveCard(Transform ui, WaveSpawner spawner, Toasts toasts)
+    {
+        Transform card = Card(ui, "WaveCard", Top, new Vector2(0f, -16f), new Vector2(520f, 96f));
+        var title = Label(card, "Wave", "WAVE 1", 26, Theme.Text, TopLeft, new Vector2(20f, -10f), new Vector2(260f, 32f),
+            TextAlignmentOptions.Left);
+        title.characterSpacing = 6f;
+        var hud = title.gameObject.AddComponent<WaveHUD>();
+        hud.text = title;
+        hud.spawner = spawner;
+
+        var panel = card.gameObject.AddComponent<WavePanel>();
+        panel.spawner = spawner;
+        panel.toasts = toasts;
+        panel.status = Label(card, "Status", "NEXT IN 2s", 18, Theme.Muted, TopRight, new Vector2(-20f, -14f),
+            new Vector2(200f, 24f), TextAlignmentOptions.Right);
+        Picture(card, "Track", bar, Theme.Raised, TopLeft, new Vector2(20f, -48f), new Vector2(480f, 6f));
+        panel.countdown = Picture(card, "Countdown", bar, Theme.Gold, TopLeft, new Vector2(20f, -48f), new Vector2(480f, 6f));
+        panel.countdown.type = Image.Type.Filled;
+        panel.countdown.fillMethod = Image.FillMethod.Horizontal;
+        panel.preview = Label(card, "Preview", "Next:  6 Grunt", 18, Theme.Muted, TopLeft, new Vector2(20f, -62f),
+            new Vector2(480f, 24f), TextAlignmentOptions.Left);
+
+        Button next = Btn(ui, "Next wave", "Next wave", BottomRight, new Vector2(-24f, 24f), new Vector2(232f, 64f), 24, Theme.Gold);
+        UnityEventTools.AddPersistentListener(next.onClick, new UnityAction(spawner.SkipCountdown));
+        panel.next = next;
+    }
+
+    static void ToastCard(Transform ui, Toasts toasts)
+    {
+        Transform card = Card(ui, "Toast", Bottom, new Vector2(0f, 180f), new Vector2(760f, 44f));
+        toasts.group = card.gameObject.AddComponent<CanvasGroup>();
+        toasts.group.alpha = 0f;
+        toasts.group.blocksRaycasts = false;
+        toasts.accent = Picture(card, "Accent", bar, Theme.Danger, Left, new Vector2(10f, 0f), new Vector2(4f, 24f));
+        toasts.text = Label(card, "Message", "", 19, Theme.Text, Middle, Vector2.zero, new Vector2(712f, 36f),
+            TextAlignmentOptions.Center);
+    }
+
+    static BuildBar Cards(Transform ui, Shop shop, Toasts toasts)
+    {
+        var holder = Rect(ui, "BuildBar", Bottom, new Vector2(0f, 24f), new Vector2(840f, 144f));
+        var buildBar = holder.gameObject.AddComponent<BuildBar>();
+        buildBar.shop = shop;
+        buildBar.toasts = toasts;
+        buildBar.cards = new[]
+        {
+            TurretCard(holder, buildBar, 0, "Standard", "Cheap, fast fire", UiSprites.Standard(), Theme.Standard, shop.standardTurret.cost),
+            TurretCard(holder, buildBar, 1, "Missile", "Splash on groups", UiSprites.Missile(), Theme.Missile, shop.missileLauncher.cost),
+            TurretCard(holder, buildBar, 2, "Laser", "Beam that slows", UiSprites.Laser(), Theme.Laser, shop.LaserLauncher.cost),
+        };
+        return buildBar;
+    }
+
+    static BuildBar.Card TurretCard(Transform holder, BuildBar owner, int index, string name, string role, Sprite icon,
+        Color colour, int cost)
+    {
+        Button button = Btn(holder, name, "", Middle, new Vector2((index - 1) * 280f, 0f), new Vector2(264f, 144f), 20, colour);
+        UnityEventTools.AddIntPersistentListener(button.onClick, owner.Select, index);
+        var card = new BuildBar.Card { frame = button.transform.Find("Frame").GetComponent<Image>() };
+        var body = Rect(button.transform, "Body", Middle, Vector2.zero, new Vector2(264f, 144f));
+        card.body = body.gameObject.AddComponent<CanvasGroup>();
+        card.body.blocksRaycasts = false;
+        card.icon = Icon(body, icon, colour, TopLeft, new Vector2(16f, -20f), 64f);
+        Label(body, "Name", name.ToUpperInvariant(), 24, Theme.Text, TopLeft, new Vector2(96f, -20f), new Vector2(152f, 30f),
+            TextAlignmentOptions.Left).characterSpacing = 4f;
+        Label(body, "Role", role, 17, Theme.Muted, TopLeft, new Vector2(96f, -54f), new Vector2(160f, 24f),
+            TextAlignmentOptions.Left);
+        card.cost = Label(body, "Cost", "$" + cost, 30, Theme.Gold, BottomRight, new Vector2(-16f, 14f), new Vector2(120f, 36f),
+            TextAlignmentOptions.Right);
+        Picture(body, "KeyBox", line, Theme.Line, BottomLeft, new Vector2(16f, 16f), new Vector2(32f, 32f));
+        Label(body, "Key", (index + 1).ToString(), 18, Theme.Muted, BottomLeft, new Vector2(16f, 16f), new Vector2(32f, 32f),
+            TextAlignmentOptions.Center);
+        return card;
+    }
+
+    static void TopControls(Transform ui, Paused paused, BuilderController ai, out GameObject about)
+    {
+        Transform card = Card(ui, "Controls", TopRight, new Vector2(-24f, -16f), new Vector2(360f, 72f));
+        Button speed = Btn(card, "Speed", "1x", Left, new Vector2(12f, 0f), new Vector2(72f, 48f), 22, Theme.Teal);
+        var control = speed.gameObject.AddComponent<SpeedControl>();
+        control.label = speed.GetComponentInChildren<TMP_Text>();
+        UnityEventTools.AddPersistentListener(speed.onClick, new UnityAction(control.Toggle));
+
+        Button pause = Btn(card, "Pause", "", Left, new Vector2(92f, 0f), new Vector2(56f, 48f), 20, Theme.Teal);
+        Icon(pause.transform, UiSprites.Pause(), Theme.Text, Middle, Vector2.zero, 24f);
+        UnityEventTools.AddPersistentListener(pause.onClick, new UnityAction(paused.Toggle));
+
+        Button toggle = Btn(card, "AI", "AI: OFF", Left, new Vector2(156f, 0f), new Vector2(136f, 48f), 20, Theme.Teal);
+        ai.labelText = toggle.GetComponentInChildren<TMP_Text>();
+        UnityEventTools.AddPersistentListener(toggle.onClick, new UnityAction(ai.Toggle));
+
+        about = Modal(ui, "AboutPanel", "ABOUT THE AI", Theme.Teal, new Vector2(720f, 400f)).gameObject;
+        Button help = Btn(card, "About", "?", Left, new Vector2(300f, 0f), new Vector2(48f, 48f), 24, Theme.Teal);
+        UnityEventTools.AddBoolPersistentListener(help.onClick, about.transform.parent.gameObject.SetActive, true);
+    }
+
+    static void Inspector(Transform ui, BuildBar cards, Toasts toasts, Material ghostOk, Material ghostNo, Material ringMaterial)
+    {
+        var inspector = new GameObject("BoardInspector").AddComponent<BoardInspector>();
+        inspector.bar = cards;
+        inspector.toasts = toasts;
+        inspector.ghostAllowed = ghostOk;
+        inspector.ghostDenied = ghostNo;
+        var ring = inspector.gameObject.AddComponent<LineRenderer>();
+        ring.loop = true;
+        ring.useWorldSpace = true;
+        ring.widthMultiplier = 0.12f;
+        ring.sharedMaterial = ringMaterial;
+        ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        ring.enabled = false;
+        inspector.ring = ring;
+
+        Transform card = Card(ui, "TurretInfo", Right, new Vector2(-24f, 0f), new Vector2(336f, 280f));
+        inspector.infoPanel = card.gameObject;
+        inspector.infoTitle = Label(card, "Title", "Turret", 26, Theme.Text, TopLeft, new Vector2(20f, -16f),
+            new Vector2(296f, 32f), TextAlignmentOptions.Left);
+        inspector.infoBody = Label(card, "Body", "", 18, Theme.Muted, TopLeft, new Vector2(20f, -60f), new Vector2(296f, 204f),
+            TextAlignmentOptions.TopLeft);
+        inspector.infoBody.textWrappingMode = TextWrappingModes.Normal;
+        inspector.infoBody.lineSpacing = 12f;
+        card.gameObject.SetActive(false);
+    }
+
+    // ---------- modal cards ----------
+
+    // A dimmed full-screen layer (named 'name') holding a centred card; returns the card.
+    static Transform Modal(Transform ui, string name, string title, Color accent, Vector2 size)
+    {
+        var shade = new GameObject(name, typeof(RectTransform), typeof(Image));
+        shade.transform.SetParent(ui, false);
+        var rt = shade.GetComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        shade.GetComponent<Image>().color = new Color(0.008f, 0.012f, 0.02f, 0.78f);
+
+        Transform card = Card(shade.transform, "Card", Middle, Vector2.zero, size);
+        Picture(card, "Accent", bar, accent, Top, new Vector2(0f, -24f), new Vector2(64f, 4f));
+        Label(card, "Title", title, 44, Theme.Text, Top, new Vector2(0f, -44f), new Vector2(size.x - 48f, 56f),
+            TextAlignmentOptions.Center).characterSpacing = 10f;
+        shade.SetActive(false);
+        return card;
+    }
+
+    static void AboutCard(GameObject card)
+    {
+        // made early so the "?" button could be wired; moved on top of the HUD here
+        Transform shade = card.transform.parent;
+        shade.SetAsLastSibling();
+        var body = Label(card.transform, "Body", "A small neural network learned where and what to build by playing "
+            + "an earlier version of this game many times in simulation.\n\nIt sees the board, the wave and your money, and uses the same "
+            + "turrets at the same prices as you.\n\nSwitch it on at any time (B) and watch it play.", 22, Theme.Muted, Top,
+            new Vector2(0f, -124f), new Vector2(624f, 180f), TextAlignmentOptions.TopLeft);
+        body.textWrappingMode = TextWrappingModes.Normal;
+        Button close = Btn(card.transform, "Close", "Close", Bottom, new Vector2(0f, 24f), new Vector2(200f, 56f), 22, Theme.Teal);
+        UnityEventTools.AddBoolPersistentListener(close.onClick, shade.gameObject.SetActive, false);
+    }
+
+    static void PauseCard(Transform ui, Paused paused, CanvasScaler scaler)
+    {
+        Transform card = Modal(ui, "PausePanel", "PAUSED", Theme.Gold, new Vector2(480f, 376f));
+        var options = scaler.gameObject.AddComponent<UiOptions>();
+        options.scaler = scaler;
+        Button resume = Btn(card, "Resume", "Resume", Top, new Vector2(0f, -128f), new Vector2(360f, 64f), 26, Theme.Gold);
+        UnityEventTools.AddPersistentListener(resume.onClick, new UnityAction(paused.Toggle));
+        Button motion = Btn(card, "Motion", "Reduced motion: Off", Top, new Vector2(0f, -216f), new Vector2(360f, 56f), 20, Theme.Teal);
+        UnityEventTools.AddPersistentListener(motion.onClick, new UnityAction(options.ToggleMotion));
+        options.motionLabel = motion.GetComponentInChildren<TMP_Text>();
+        Button size = Btn(card, "Size", "UI size: 100%", Top, new Vector2(0f, -288f), new Vector2(360f, 56f), 20, Theme.Teal);
+        UnityEventTools.AddPersistentListener(size.onClick, new UnityAction(options.CycleScale));
+        options.scaleLabel = size.GetComponentInChildren<TMP_Text>();
+        paused.ui = card.parent.gameObject;
+    }
+
+    static GameObject EndCard(Transform ui, string name, string title, Color accent, string action, WaveSpawner spawner)
+    {
+        Transform card = Modal(ui, name, title, accent, new Vector2(560f, 440f));
+        GameObject shade = card.parent.gameObject;
+        var labels = Label(card, "Labels", "Wave reached\nLives left\nTurrets standing\nCredits", 24, Theme.Muted, Top,
+            new Vector2(0f, -136f), new Vector2(400f, 176f), TextAlignmentOptions.TopLeft);
+        labels.lineSpacing = 40f;
+        var values = Label(card, "Values", "", 24, Theme.Text, Top, new Vector2(0f, -136f), new Vector2(400f, 176f),
+            TextAlignmentOptions.TopRight);
+        values.lineSpacing = 40f;
+        var stats = shade.AddComponent<EndStats>();
+        stats.spawner = spawner;
+        stats.values = values;
+
+        // GameOver still owns Retry and the time freeze; its rounds text is kept but hidden behind the figures above
+        var rounds = Label(card, "Rounds", "0", 2, Color.clear, Bottom, Vector2.zero, new Vector2(8f, 8f),
+            TextAlignmentOptions.Center);
+        var over = shade.AddComponent<GameOver>();
+        over.roundsText = rounds;
+        Button retry = Btn(card, "Retry", action, Bottom, new Vector2(0f, 32f), new Vector2(360f, 64f), 26, accent);
+        UnityEventTools.AddPersistentListener(retry.onClick, new UnityAction(over.Retry));
+        return shade;
+    }
+
+    // ---------- primitives ----------
+
+    static Transform Rect(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+        return go.transform;
+    }
+
+    static Image Picture(Transform parent, string name, Sprite sprite, Color colour, Vector2 anchor, Vector2 pos, Vector2 size)
+    {
+        var image = Rect(parent, name, anchor, pos, size).gameObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.color = colour;
+        if (sprite == fill || sprite == line) image.type = Image.Type.Sliced;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    static Image Icon(Transform parent, Sprite sprite, Color colour, Vector2 anchor, Vector2 pos, float size)
+    {
+        return Picture(parent, "Icon", sprite, colour, anchor, pos, new Vector2(size, size));
+    }
+
+    // A panel: filled body plus a thin outline. It catches clicks, so the board cannot be clicked through it.
+    static Transform Card(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size)
+    {
+        Image body = Picture(parent, name, fill, Theme.Panel, anchor, pos, size);
+        body.raycastTarget = true;
+        Picture(body.transform, "Frame", line, Theme.Line, Middle, Vector2.zero, size);
+        return body.transform;
+    }
+
+    static TextMeshProUGUI Label(Transform parent, string name, string text, int size, Color colour, Vector2 anchor, Vector2 pos,
+        Vector2 box, TextAlignmentOptions align)
+    {
+        var t = Rect(parent, name, anchor, pos, box).gameObject.AddComponent<TextMeshProUGUI>();
+        t.text = text;
+        t.fontSize = size;
+        t.color = colour;
+        t.alignment = align;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.raycastTarget = false;
+        return t;
+    }
+
+    static void Caption(Transform parent, string text, Vector2 anchor, Vector2 pos, float width)
+    {
+        Label(parent, "Caption", text, 14, Theme.Muted, anchor, pos, new Vector2(width, 20f), TextAlignmentOptions.Left)
+            .characterSpacing = 8f;
+    }
+
+    static Button Btn(Transform parent, string name, string text, Vector2 anchor, Vector2 pos, Vector2 size, int fontSize, Color accent)
+    {
+        Image body = Picture(parent, name, fill, Theme.Raised, anchor, pos, size);
+        body.raycastTarget = true;
+        var button = body.gameObject.AddComponent<Button>();
+        button.targetGraphic = body;
+        var colours = button.colors;
+        colours.normalColor = Color.white;
+        colours.highlightedColor = new Color(1.45f, 1.45f, 1.5f);
+        colours.pressedColor = new Color(0.75f, 0.75f, 0.8f);
+        colours.selectedColor = Color.white;
+        colours.disabledColor = new Color(0.7f, 0.7f, 0.7f, 0.5f);
+        button.colors = colours;
+        Picture(body.transform, "Frame", line, Theme.Line, Middle, Vector2.zero, size);
+        Picture(body.transform, "Accent", bar, accent, Bottom, new Vector2(0f, 2f), new Vector2(size.x - 24f, 2f));
+        if (text.Length > 0)
+            Label(body.transform, "Label", text, fontSize, Theme.Text, Middle, Vector2.zero, size, TextAlignmentOptions.Center);
+        return button;
+    }
+}
