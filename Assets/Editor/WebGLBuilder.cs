@@ -26,6 +26,13 @@ public static class WebGLBuilder
 
         string dir = Environment.GetEnvironmentVariable("TD_BUILD_DIR");
         if (string.IsNullOrEmpty(dir)) dir = "build/WebGL";
+        string refusal = RefuseDelete(dir);
+        if (refusal != null)
+        {
+            Debug.LogError("WEBGL BUILD FAILED: " + refusal);
+            EditorApplication.Exit(1);
+            return;
+        }
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
 
         BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -42,6 +49,19 @@ public static class WebGLBuilder
             return;
         }
         WriteSizes(dir);
+    }
+
+    // The output folder is deleted before building, so only an empty folder or an earlier WebGL build is accepted.
+    static string RefuseDelete(string dir)
+    {
+        char sep = Path.DirectorySeparatorChar;
+        string target = Path.GetFullPath(dir).TrimEnd('/', '\\') + sep;
+        string project = Path.GetFullPath(".").TrimEnd('/', '\\') + sep;
+        if (project.StartsWith(target, StringComparison.OrdinalIgnoreCase))
+            return "TD_BUILD_DIR contains the project: " + target;
+        if (!Directory.Exists(dir) || !Directory.EnumerateFileSystemEntries(dir).Any()) return null;
+        if (File.Exists(Path.Combine(dir, "index.html")) && Directory.Exists(Path.Combine(dir, "Build"))) return null;
+        return "TD_BUILD_DIR is not empty and is not an earlier WebGL build (no index.html and Build/): " + target;
     }
 
     // The .unityweb files are already gzip streams, so the file sizes are the bytes transferred.
