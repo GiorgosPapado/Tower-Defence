@@ -26,7 +26,12 @@
 <script>
   (function () {
     // No click gate: the download starts with the page. ?perf=1 prints PERF lines to the console (timing only).
-    var perf = new URLSearchParams(location.search).get("perf") === "1";
+    var query = new URLSearchParams(location.search);
+    var perf = query.get("perf") === "1";
+    // Canvas pixels per CSS pixel: 1 by default (a 1.25 or 2 pixel ratio costs 1.5 to 4 times the fill rate on
+    // integrated graphics). ?dpr=0.5 and similar values are for finding out whether the frame rate is fill-bound.
+    var dpr = parseFloat(query.get("dpr"));
+    if (!(dpr > 0 && dpr <= 4)) dpr = 1;
     var canvas = document.getElementById("unity-canvas");
     var loading = document.getElementById("loading");
     var status = document.getElementById("status");
@@ -53,6 +58,7 @@
         frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
         codeUrl: "Build/{{{ CODE_FILENAME }}}",
         streamingAssetsUrl: "StreamingAssets",
+        devicePixelRatio: dpr,
         companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
         productName: "Amazefront",
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
