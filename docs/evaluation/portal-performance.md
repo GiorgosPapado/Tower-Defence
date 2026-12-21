@@ -29,8 +29,18 @@ Build size: see `docs/evaluation/portal-build-size.md`.
 
 | Run | Load to first frame (ms) | Wave 8 mean fps | 1% low fps | Notes |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
+| 1 | 944 | 77.8 | 37.5 | Per-second 51.8 to 85.9, one second under 55; worst frame 35 ms |
+| 2 | not recorded | 74.8 | 41.5 | Per-second minimum 55.6, none under 55 |
+| 3 | 981 | 70.9 | 39.8 | Per-second minimum 46.1, four seconds under 55 |
+
+Measured 2026-12-21, same laptop and GPU, canvas 1536x695 (pixel ratio 1), `?perf=1&fast=1` (4x until wave 8, then 1x for the 60 s window), "Watch the AI play". Load times are with files in the browser cache; a first load with a 3424 ms cached time was also seen. Cold load is still the estimate above (about 8 to 9 s at 20 Mbps), not measured with throttling.
+
+Result: passes the wave 8 targets on all three runs (mean at least 55, 1% low at least 30). Download 12.86 MB, under 15 MB.
+
+Checked in the same runs: the scene and HUD text render as before, the AI plays all 8 waves, the "Outpost held" end card shows, no console errors. Audio was not checked by ear.
+
+Measurement note: Chrome slows a tab whose window is covered by another window. An earlier attempt advanced only three waves in 14 minutes while hidden, and the baseline's 1 to 3 fps dips are probably the same effect, so the baseline may understate the old build. Keep the Chrome window uncovered while measuring.
+
+`?dpr=0.5` was not needed and not run.
 
 If the frame rate does not change between `?dpr=1` and `?dpr=0.5`, the limit is the CPU (script and physics), not the GPU, and the next pass looks at the per-frame scripts instead of rendering.
