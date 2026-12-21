@@ -18,20 +18,12 @@ public static class SceneBuilder
     const float Cell = 3f;
     const string Gen = "Assets/Generated";
 
-    // ---- balance knobs (Phase 2: armor) ----
-    const float ARM_HP = 220f, ARM_SPEED = 5.5f, ARM_ARMOR = 20f;
-    const int ARM_VALUE = 30;
-    const float BOSS_HP = 2200f, BOSS_SPEED = 3.0f, BOSS_ARMOR = 28f;
-    const int BOSS_VALUE = 150;
+    // ---- turret balance knobs (enemy and wave numbers live in MapDefinition) ----
     const int PriceStd = 100, PriceMis = 200, PriceLas = 250;
     const int MisDamage = 45, StdDamage = 24;
     const int LaserDps = 52;
 
-    static readonly Vector2Int[] Corners =
-    {
-        new Vector2Int(0, 1), new Vector2Int(10, 1), new Vector2Int(10, 4),
-        new Vector2Int(1, 4), new Vector2Int(1, 7), new Vector2Int(11, 7)
-    };
+    static string dir = Gen;   // where Mat, Save and Wave write: the folder of the map being built
 
     // ---------- step 1: TextMeshPro essentials (own batch run) ----------
     public static void ImportTmp()
@@ -43,25 +35,57 @@ public static class SceneBuilder
     }
 
     // ---------- step 2: build everything ----------
+
+    /// <summary>Everything the maps share: materials, effects, bullets and the three turret prefabs (never map specific).</summary>
+    sealed class Kit
+    {
+        public Material grass, road, node, ghostOk, ghostNo, ringMat;
+        public GameObject tStd, tMis, tLas;
+    }
+
     [MenuItem("TowerDefence/Build Scene")]
     public static void Build()
     {
         UnityEditorInternal.InternalEditorUtility.AddTag("Enemy");
         foreach (string f in new[] { "Generated", "Generated/Materials", "Generated/Prefabs", "Generated/Waves", "Scenes" })
             Directory.CreateDirectory(Path.Combine("Assets", f));
+        foreach (MapDefinition def in MapDefinition.All.Where(m => m.isCampaign))
+            foreach (string f in new[] { "", "/Materials", "/Prefabs", "/Waves" })
+                Directory.CreateDirectory(def.assetFolder + f);
         AssetDatabase.Refresh();
         ArtAssembler.EnsurePipeline();
         ArtLibrary.Prepare();
 
-        // --- materials
-        Material grass = Mat("Grass", new Color(0.30f, 0.50f, 0.28f));
-        Material road = Mat("Road", new Color(0.55f, 0.45f, 0.33f));
-        Material node = Mat("Node", new Color(0.36f, 0.62f, 0.38f));
-        Material grunt = Mat("Grunt", new Color(0.85f, 0.25f, 0.25f));
-        Material fast = Mat("Fast", new Color(0.95f, 0.80f, 0.20f));
-        Material tank = Mat("Tank", new Color(0.45f, 0.20f, 0.60f));
-        Material armored = Mat("Armored", new Color(0.35f, 0.40f, 0.45f));
-        Material boss = Mat("Boss", new Color(0.10f, 0.10f, 0.12f));
+        Kit kit = MakeKit();
+
+        // Main (the classic map) first: the Title scene is cut from it
+        int nodeCount = BuildMap(MapDefinition.Classic, kit);
+        TitleBuilder.Build();   // reuses this scene's map as its backdrop
+        var listed = new List<EditorBuildSettingsScene>
+        {
+            new EditorBuildSettingsScene(TitleBuilder.ScenePath, true),   // index 0: the player starts here
+            new EditorBuildSettingsScene(MapDefinition.Classic.scene, true),
+        };
+        string campaign = "";
+        foreach (MapDefinition def in MapDefinition.All.Where(m => m.isCampaign))
+        {
+            campaign += " " + def.id + ":pads=" + BuildMap(def, kit);
+            listed.Add(new EditorBuildSettingsScene(def.scene, true));
+        }
+        EditorBuildSettings.scenes = listed.ToArray();
+        AssetDatabase.SaveAssets();
+        Debug.Log("BUILD OK: nodes=" + nodeCount + " path cells=" + PathCells(MapDefinition.Classic).Count + " waves="
+            + MapDefinition.Classic.waves.Length + campaign);
+    }
+
+    static Kit MakeKit()
+    {
+        var kit = new Kit
+        {
+            grass = Mat("Grass", new Color(0.30f, 0.50f, 0.28f)),
+            road = Mat("Road", new Color(0.55f, 0.45f, 0.33f)),
+            node = Mat("Node", new Color(0.36f, 0.62f, 0.38f)),
+        };
         Material steel = Mat("Steel", new Color(0.55f, 0.58f, 0.62f));
         Material dark = Mat("Dark", new Color(0.15f, 0.16f, 0.18f));
         Material orange = Mat("Orange", new Color(0.95f, 0.50f, 0.15f));
@@ -82,29 +106,29 @@ public static class SceneBuilder
         GameObject bulletMissile = MakeBullet("Missile", dark, 0.45f, MisDamage, 2.6f, blast);
 
         // --- turrets
-        GameObject tStd = MakeTurret("StandardTurret", steel, orange, bulletStd, 9f, 2.2f, false, 0, beam);
-        GameObject tMis = MakeTurret("MissileTurret", dark, orange, bulletMissile, 12f, 0.7f, false, 0, beam);
-        GameObject tLas = MakeTurret("LaserTurret", dark, cyan, null, 8f, 1f, true, LaserDps, beam);
+        kit.tStd = MakeTurret("StandardTurret", steel, orange, bulletStd, 9f, 2.2f, false, 0, beam);
+        kit.tMis = MakeTurret("MissileTurret", dark, orange, bulletMissile, 12f, 0.7f, false, 0, beam);
+        kit.tLas = MakeTurret("LaserTurret", dark, cyan, null, 8f, 1f, true, LaserDps, beam);
 
-        // --- enemies
-        Transform eGrunt = MakeEnemy("Grunt", grunt, 0.9f, 110f, 6.5f, 12);
-        Transform eFast = MakeEnemy("Fast", fast, 0.7f, 60f, 12f, 17);
-        Transform eTank = MakeEnemy("Tank", tank, 1.4f, 500f, 3.8f, 45);
-        Transform eArmored = MakeEnemy("Armored", armored, 1.1f, ARM_HP, ARM_SPEED, ARM_VALUE, ARM_ARMOR);
-        Transform eBoss = MakeEnemy("Boss", boss, 2.0f, BOSS_HP, BOSS_SPEED, BOSS_VALUE, BOSS_ARMOR);
+        kit.ghostOk = Mat("GhostAllowed", new Color(0.10f, 0.45f, 0.50f, 0.45f), ArtAssembler.EffectShader);
+        kit.ghostNo = Mat("GhostDenied", new Color(0.55f, 0.10f, 0.08f, 0.45f), ArtAssembler.EffectShader);
+        kit.ringMat = Mat("RangeRing", Color.white, ArtAssembler.EffectShader);
+        foreach (Material m in new[] { kit.ghostOk, kit.ghostNo, kit.ringMat }) ArtLibrary.Additive(m);
+        return kit;
+    }
 
-        // --- waves
-        var waves = new List<WaveDefinition>
-        {
-            Wave(1, G(eGrunt, 6, 0.9f)),
-            Wave(2, G(eGrunt, 8, 0.8f)),
-            Wave(3, G(eGrunt, 8, 0.6f), G(eFast, 4, 0.5f, 1f)),
-            Wave(4, G(eFast, 10, 0.4f), G(eArmored, 3, 1.5f, 1f)),
-            Wave(5, G(eTank, 2, 2f), G(eGrunt, 10, 0.5f, 1f), G(eArmored, 4, 1.2f, 1f)),
-            Wave(6, G(eGrunt, 12, 0.4f), G(eArmored, 6, 1.0f, 1f), G(eTank, 2, 2f, 1f)),
-            Wave(7, G(eTank, 4, 1.8f), G(eFast, 10, 0.3f, 1f), G(eArmored, 8, 0.9f, 1f)),
-            Wave(8, G(eTank, 4, 1.5f), G(eGrunt, 14, 0.3f, 1f), G(eArmored, 8, 0.9f, 1f), G(eBoss, 1, 1f, 3f)),
-        };
+    /// <summary>Builds the enemy prefabs, wave assets and scene of one map definition and saves the scene. Returns the pad count.</summary>
+    static int BuildMap(MapDefinition def, Kit kit)
+    {
+        dir = def.assetFolder;
+
+        // --- enemies and waves
+        var prefabs = new Dictionary<string, Transform>();
+        foreach (MapDefinition.EnemySpec e in def.enemies)
+            prefabs[e.name] = MakeEnemy(e, Mat(e.name, e.colour), def.isCampaign);
+        var waves = new List<WaveDefinition>();
+        for (int i = 0; i < def.waves.Length; i++)
+            waves.Add(Wave(i + 1, def.waves[i].Select(g => G(prefabs[g.enemy], g.count, g.interval, g.delay)).ToArray()));
 
         // ================= scene =================
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -112,63 +136,79 @@ public static class SceneBuilder
         // map
         var map = new GameObject("Map").transform;
         var ground = Prim(PrimitiveType.Cube, "Ground", map, new Vector3(Cols * Cell / 2f, -0.05f, Rows * Cell / 2f),
-            new Vector3(Cols * Cell + 8f, 0.1f, Rows * Cell + 8f), grass, true);
+            new Vector3(Cols * Cell + 8f, 0.1f, Rows * Cell + 8f), kit.grass, true);
 
-        HashSet<Vector2Int> pathCells = PathCells();
+        HashSet<Vector2Int> pathCells = PathCells(def);
         foreach (Vector2Int c in pathCells)
-            Prim(PrimitiveType.Cube, "Road", map, CellPos(c, 0.05f), new Vector3(Cell, 0.1f, Cell), road, true);
+            Prim(PrimitiveType.Cube, "Road", map, CellPos(c, 0.05f), new Vector3(Cell, 0.1f, Cell), kit.road, true);
 
         var nodes = new GameObject("Nodes").transform;
         int nodeCount = 0;
-        for (int x = 0; x < Cols; x++)
-            for (int z = 0; z < Rows; z++)
+        var locked = new List<LockedPad>();
+        if (def.pads == null)
+        {
+            for (int x = 0; x < Cols; x++)
+                for (int z = 0; z < Rows; z++)
+                {
+                    var c = new Vector2Int(x, z);
+                    if (pathCells.Contains(c) || !NextToPath(c, pathCells)) continue;
+                    MakePad("Node", nodes, c, kit.node);
+                    nodeCount++;
+                }
+        }
+        else
+        {
+            foreach (MapDefinition.PadSpec pad in def.pads)
             {
-                var c = new Vector2Int(x, z);
-                if (pathCells.Contains(c) || !NextToPath(c, pathCells)) continue;
-                GameObject n = Prim(PrimitiveType.Cube, "Node", nodes, CellPos(c, 0.2f),
-                    new Vector3(Cell * 0.88f, 0.4f, Cell * 0.88f), node, false);
-                Node nd = n.AddComponent<Node>();
-                nd.hoverColor = new Color(0.55f, 0.85f, 0.55f);
-                nd.notEnoughMoneyColor = new Color(0.85f, 0.35f, 0.35f);
-                nd.positionOffset = new Vector3(0f, 0.2f, 0f);
+                Node nd = MakePad("Pad" + nodeCount, nodes, pad.cell, kit.node);
+                if (pad.price > 0) locked.Add(MakeRubble(nd, pad.price));
                 nodeCount++;
             }
+        }
 
-        // waypoints
-        var wp = new GameObject("WayPoints");
-        wp.AddComponent<WayPoints>();
-        for (int i = 0; i < Corners.Length; i++)
+        // waypoints (classic) or routes (campaign): the same corner cells, but each its own mechanism
+        Vector3 spawnAt = CellPos(def.routes[0].corners[0], 0.6f) + Vector3.left * Cell;
+        if (!def.isCampaign)
         {
-            var p = new GameObject("WP" + i).transform;
-            p.SetParent(wp.transform);
-            p.position = CellPos(Corners[i], 0.6f);
+            var wp = new GameObject("WayPoints");
+            wp.AddComponent<WayPoints>();
+            Vector2Int[] corners = def.routes[0].corners;
+            for (int i = 0; i < corners.Length; i++)
+            {
+                var p = new GameObject("WP" + i).transform;
+                p.SetParent(wp.transform);
+                p.position = CellPos(corners[i], 0.6f);
+            }
         }
         var spawn = new GameObject("SpawnPoint").transform;
-        spawn.position = CellPos(Corners[0], 0.6f) + Vector3.left * Cell;
+        spawn.position = spawnAt;
+        if (def.isCampaign) MakeRoutes(def);
 
+        Vector2Int[] first = def.routes[0].corners;
         ArtMap.Dress(map, ground.GetComponent<Renderer>(), pathCells.Select(c => CellPos(c, 0f)).ToList(),
-            nodes.GetComponentsInChildren<Node>(), spawn.position, CellPos(Corners[Corners.Length - 1], 0f), Cell);
+            nodes.GetComponentsInChildren<Node>(), spawn.position, CellPos(first[first.Length - 1], 0f), Cell);
 
         // game master
         var gm = new GameObject("GameMaster");
         var stats = gm.AddComponent<PlayerStats>();
-        stats.startLives = 10;
-        stats.startMoney = 500;
+        stats.startLives = def.startLives;
+        stats.startMoney = def.startMoney;
         var manager = gm.AddComponent<GameManager>();
         gm.AddComponent<BuildManager>();
         var spawner = gm.AddComponent<WaveSpawner>();
         spawner.spawnPoint = spawn;
-        spawner.enemyPrefab = eGrunt;
-        spawner.timeBetweenWaves = 7f;
+        spawner.enemyPrefab = prefabs[def.enemies[0].name];
+        spawner.timeBetweenWaves = def.breakSeconds;
         spawner.waves = waves.ToArray();
         var paused = gm.AddComponent<Paused>();
+        if (def.isCampaign) gm.AddComponent<CampaignRules>().mapId = def.id;
 
         var shopGo = new GameObject("Shop");
         shopGo.transform.SetParent(gm.transform);
         var shop = shopGo.AddComponent<Shop>();
-        shop.standardTurret = Blueprint(shopGo.transform, "Standard", tStd, PriceStd);
-        shop.missileLauncher = Blueprint(shopGo.transform, "Missile", tMis, PriceMis);
-        shop.LaserLauncher = Blueprint(shopGo.transform, "Laser", tLas, PriceLas);
+        shop.standardTurret = Blueprint(shopGo.transform, "Standard", kit.tStd, PriceStd);
+        shop.missileLauncher = Blueprint(shopGo.transform, "Missile", kit.tMis, PriceMis);
+        shop.LaserLauncher = Blueprint(shopGo.transform, "Laser", kit.tLas, PriceLas);
 
         // camera + light
         var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -182,38 +222,91 @@ public static class SceneBuilder
         ArtEffects.Director();
 
         // ================= UI =================
-        var builderAi = gm.AddComponent<BuilderController>();
-        Material ghostOk = Mat("GhostAllowed", new Color(0.10f, 0.45f, 0.50f, 0.45f), ArtAssembler.EffectShader);
-        Material ghostNo = Mat("GhostDenied", new Color(0.55f, 0.10f, 0.08f, 0.45f), ArtAssembler.EffectShader);
-        Material ringMat = Mat("RangeRing", Color.white, ArtAssembler.EffectShader);
-        foreach (Material m in new[] { ghostOk, ghostNo, ringMat }) ArtLibrary.Additive(m);
-        UiBuilder.Build(shop, paused, manager, spawner, builderAi, ghostOk, ghostNo, ringMat);
+        // the builder AI reads the one static classic path: campaign scenes get none
+        BuilderController builderAi = def.isCampaign ? null : gm.AddComponent<BuilderController>();
+        UiBuilder.Build(shop, paused, manager, spawner, builderAi, kit.ghostOk, kit.ghostNo, kit.ringMat);
         AudioForge.Place();
 
-        // save
-        EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
-        TitleBuilder.Build();   // reuses this scene's map as its backdrop
-        EditorBuildSettings.scenes = new[]
+        EditorSceneManager.SaveScene(scene, def.scene);
+        dir = Gen;
+        return nodeCount;
+    }
+
+    static Node MakePad(string name, Transform parent, Vector2Int cell, Material material)
+    {
+        GameObject n = Prim(PrimitiveType.Cube, name, parent, CellPos(cell, 0.2f),
+            new Vector3(Cell * 0.88f, 0.4f, Cell * 0.88f), material, false);
+        Node nd = n.AddComponent<Node>();
+        nd.hoverColor = new Color(0.55f, 0.85f, 0.55f);
+        nd.notEnoughMoneyColor = new Color(0.85f, 0.35f, 0.35f);
+        nd.positionOffset = new Vector3(0f, 0.2f, 0f);
+        return nd;
+    }
+
+    /// <summary>Rubble over a pad: the pad stays locked (Node and collider off, rubble as its occupant) until paid for.</summary>
+    static LockedPad MakeRubble(Node pad, int price)
+    {
+        Material stone = Mat("Rubble", new Color(0.34f, 0.31f, 0.28f));
+        var rubble = new GameObject("Rubble " + pad.name);
+        rubble.transform.position = pad.transform.position + Vector3.up * 0.2f;
+        var box = rubble.AddComponent<BoxCollider>();
+        box.center = new Vector3(0f, 0.4f, 0f);
+        box.size = new Vector3(Cell * 0.88f, 0.8f, Cell * 0.88f);
+        Vector3[] spots = { new Vector3(-0.6f, 0.25f, -0.4f), new Vector3(0.5f, 0.2f, -0.5f), new Vector3(0.1f, 0.3f, 0.5f),
+            new Vector3(-0.5f, 0.15f, 0.6f) };
+        for (int i = 0; i < spots.Length; i++)
         {
-            new EditorBuildSettingsScene(TitleBuilder.ScenePath, true),   // index 0: the player starts here
-            new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true),
-        };
-        AssetDatabase.SaveAssets();
-        Debug.Log("BUILD OK: nodes=" + nodeCount + " path cells=" + pathCells.Count + " waves=" + waves.Count);
+            GameObject chunk = Prim(PrimitiveType.Cube, "Chunk", rubble.transform, rubble.transform.position + spots[i],
+                new Vector3(0.9f - 0.1f * i, 0.5f + 0.15f * (i % 2), 0.8f), stone, true);
+            chunk.transform.rotation = Quaternion.Euler(0f, 23f + 31f * i, 6f * i);
+        }
+        var label = new GameObject("Price").AddComponent<TextMeshPro>();
+        label.transform.SetParent(rubble.transform, false);
+        label.transform.localPosition = new Vector3(0f, 2.1f, 0f);
+        label.fontSize = 7f;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = new Color(0.80f, 0.65f, 0.40f);
+        label.gameObject.AddComponent<Billboard>();
+
+        var locked = rubble.AddComponent<LockedPad>();
+        locked.node = pad;
+        locked.price = price;
+        locked.priceLabel = label;
+        label.text = "$" + price;
+        // saved locked as well, so an edit-mode check of the scene sees the same state as play mode
+        pad.enabled = false;
+        pad.GetComponent<Collider>().enabled = false;
+        pad.turret = rubble;
+        return locked;
+    }
+
+    static void MakeRoutes(MapDefinition def)
+    {
+        var holder = new GameObject("Routes").AddComponent<RouteSet>();
+        holder.routes = def.routes.Select(r =>
+        {
+            var points = new List<Vector3> { CellPos(r.corners[0], 0.6f) + Vector3.left * Cell };
+            points.AddRange(r.corners.Select(c => CellPos(c, 0.6f)));
+            return new RouteSet.Route { name = r.name, points = points.ToArray() };
+        }).ToArray();
     }
 
     // ---------- map helpers ----------
     static Vector3 CellPos(Vector2Int c, float y) { return new Vector3((c.x + 0.5f) * Cell, y, (c.y + 0.5f) * Cell); }
 
-    static HashSet<Vector2Int> PathCells()
+    static HashSet<Vector2Int> PathCells(MapDefinition def)
     {
         var set = new HashSet<Vector2Int>();
-        for (int i = 0; i < Corners.Length - 1; i++)
+        foreach (MapDefinition.RouteSpec route in def.routes)
         {
-            Vector2Int a = Corners[i], b = Corners[i + 1];
-            Vector2Int step = new Vector2Int(System.Math.Sign(b.x - a.x), System.Math.Sign(b.y - a.y));
-            for (Vector2Int c = a; c != b; c += step) set.Add(c);
-            set.Add(b);
+            Vector2Int[] corners = route.corners;
+            for (int i = 0; i < corners.Length - 1; i++)
+            {
+                Vector2Int a = corners[i], b = corners[i + 1];
+                Vector2Int step = new Vector2Int(System.Math.Sign(b.x - a.x), System.Math.Sign(b.y - a.y));
+                for (Vector2Int c = a; c != b; c += step) set.Add(c);
+                set.Add(b);
+            }
         }
         return set;
     }
@@ -230,7 +323,7 @@ public static class SceneBuilder
     static Material Mat(string name, Color c, string shader = ArtAssembler.OpaqueShader)
     {
         var m = new Material(Shader.Find(shader)) { color = c };
-        AssetDatabase.CreateAsset(m, Gen + "/Materials/" + name + ".mat");
+        AssetDatabase.CreateAsset(m, dir + "/Materials/" + name + ".mat");
         return m;
     }
 
@@ -248,7 +341,7 @@ public static class SceneBuilder
 
     static GameObject Save(GameObject go, string name)
     {
-        var prefab = PrefabUtility.SaveAsPrefabAsset(go, Gen + "/Prefabs/" + name + ".prefab");
+        var prefab = PrefabUtility.SaveAsPrefabAsset(go, dir + "/Prefabs/" + name + ".prefab");
         Object.DestroyImmediate(go);
         return prefab;
     }
@@ -329,21 +422,24 @@ public static class SceneBuilder
         return Save(root, name);
     }
 
-    static Transform MakeEnemy(string name, Material m, float scale, float hp, float speed, int value, float armor = 0f)
+    static Transform MakeEnemy(MapDefinition.EnemySpec spec, Material m, bool route)
     {
+        string name = spec.name;
+        float scale = spec.scale;
         var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         go.name = name;
         go.transform.localScale = Vector3.one;   // art is fitted at unit scale, the real scale is set below
         go.tag = "Enemy";
         go.GetComponent<Renderer>().sharedMaterial = m;
-        ArtAssembler.DressEnemy(go, name, scale);
+        ArtAssembler.DressEnemy(go, spec.artRole, scale);
         go.transform.localScale = Vector3.one * scale;
         var e = go.AddComponent<Enemies>();
-        e.health = hp;
-        e.startSpeed = speed;
-        e.value = value;
-        e.armor = armor;
-        go.AddComponent<EnemyMovement>();
+        e.health = spec.hp;
+        e.startSpeed = spec.speed;
+        e.value = spec.value;
+        e.armor = spec.armor;
+        if (route) go.AddComponent<RouteMovement>();   // campaign: follows its own route, never the static WayPoints
+        else go.AddComponent<EnemyMovement>();
 
         // world-space health bar
         var cgo = new GameObject("HealthBar", typeof(RectTransform), typeof(Canvas));
@@ -400,7 +496,7 @@ public static class SceneBuilder
     {
         var w = ScriptableObject.CreateInstance<WaveDefinition>();
         w.groups = groups;
-        AssetDatabase.CreateAsset(w, Gen + "/Waves/Wave" + n + ".asset");
+        AssetDatabase.CreateAsset(w, dir + "/Waves/Wave" + n + ".asset");
         return w;
     }
 

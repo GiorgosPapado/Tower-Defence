@@ -40,14 +40,15 @@ public static class UiBuilder
         TopControls(ui, paused, ai, out GameObject about);
         Inspector(ui, cards, controls, ghostOk, ghostNo, ringMaterial);
 
-        TMP_Text hint = Label(ui, "Hint", "1  2  3  select      Esc  cancel\nF  speed      P  pause      B  AI\n"
+        string aiKey = ai != null ? "      B  AI" : "";   // campaign maps have no AI
+        TMP_Text hint = Label(ui, "Hint", "1  2  3  select      Esc  cancel\nF  speed      P  pause" + aiKey + "\n"
             + "Wheel  zoom      Middle drag  pan\nH  hide HUD", 16,
             Theme.Muted, BottomLeft, new Vector2(24f, 24f), new Vector2(340f, 96f), TextAlignmentOptions.BottomLeft);
         hint.lineSpacing = 8f;
         canvasGo.AddComponent<PhotoMode>();
 
         // modal cards last, so they draw over the HUD
-        AboutCard(about);
+        if (about != null) AboutCard(about);
         PauseCard(ui, paused, scaler, flow, sound);
         manager.gameOverUI = EndCard(ui, "GameOverPanel", "OUTPOST LOST", Theme.Danger, "Retry", spawner, flow);
         manager.winUI = EndCard(ui, "WinPanel", "OUTPOST HELD", Theme.Teal, "Play again", spawner, flow);
@@ -231,7 +232,7 @@ public static class UiBuilder
 
     static void TopControls(Transform ui, Paused paused, BuilderController ai, out GameObject about)
     {
-        Transform card = Card(ui, "Controls", TopRight, new Vector2(-24f, -16f), new Vector2(360f, 72f));
+        Transform card = Card(ui, "Controls", TopRight, new Vector2(-24f, -16f), new Vector2(ai != null ? 360f : 164f, 72f));
         Button speed = Btn(card, "Speed", "1x", Left, new Vector2(12f, 0f), new Vector2(72f, 48f), 22, Theme.Teal);
         var control = speed.gameObject.AddComponent<SpeedControl>();
         control.label = speed.GetComponentInChildren<TMP_Text>();
@@ -240,6 +241,9 @@ public static class UiBuilder
         Button pause = Btn(card, "Pause", "", Left, new Vector2(92f, 0f), new Vector2(56f, 48f), 20, Theme.Teal);
         Icon(pause.transform, UiSprites.Pause(), Theme.Text, Middle, Vector2.zero, 24f);
         UnityEventTools.AddPersistentListener(pause.onClick, new UnityAction(paused.Toggle));
+
+        about = null;
+        if (ai == null) return;   // campaign maps: no AI button and no AI explanation
 
         Button toggle = Btn(card, "AI", "AI: OFF", Left, new Vector2(156f, 0f), new Vector2(136f, 48f), 20, Theme.Teal);
         ai.labelText = toggle.GetComponentInChildren<TMP_Text>();

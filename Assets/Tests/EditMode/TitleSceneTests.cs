@@ -10,11 +10,11 @@ using UnityEngine;
 public class TitleSceneTests
 {
     [Test]
-    public void Title_Comes_First_And_Main_Is_Listed()
+    public void Title_Comes_First_Then_Main_And_The_Campaign_Maps()
     {
         string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled)
             .Select(s => Path.GetFileNameWithoutExtension(s.path)).ToArray();
-        CollectionAssert.AreEqual(new[] { "Title", "Main" }, scenes);
+        CollectionAssert.AreEqual(new[] { "Title", "Main", "Map1" }, scenes);
     }
 
     [Test]
