@@ -14,7 +14,7 @@ public static class CampaignHarness
 {
     public sealed class Order
     {
-        public char kind;       // S standard, M missile, L laser, U clear a locked pad
+        public char kind;       // S standard, M missile, L laser, U clear a locked pad, G upgrade one level
         public int pad;         // index in the definition's pad list
         public int afterWave;   // do not run before this many waves have started
         public override string ToString() { return kind + "@" + pad + (afterWave > 0 ? "/w" + afterWave : ""); }
@@ -27,10 +27,11 @@ public static class CampaignHarness
         public float seconds;
         public string trace = "";   // lives and money at the start of each wave
         public int[] built = new int[3];
+        public int upgrades;
         public override string ToString()
         {
             return "win=" + win + " lives=" + lives + " wave=" + wavesReached + " spent=" + spent + " leaks=" + leaks
-                + " kills=" + kills + " built=[" + string.Join(",", built) + "] orders=" + ordersDone + " t=" + seconds.ToString("F0")
+                + " kills=" + kills + " built=[" + string.Join(",", built) + "] upgrades=" + upgrades + " orders=" + ordersDone + " t=" + seconds.ToString("F0")
                 + (hitCap ? " CAP" : "") + " trace[" + trace + "]";
         }
     }
@@ -49,6 +50,7 @@ public static class CampaignHarness
     public static Order M(int pad, int after = 0) { return new Order { kind = 'M', pad = pad, afterWave = after }; }
     public static Order L(int pad, int after = 0) { return new Order { kind = 'L', pad = pad, afterWave = after }; }
     public static Order U(int pad, int after = 0) { return new Order { kind = 'U', pad = pad, afterWave = after }; }
+    public static Order G(int pad, int after = 0) { return new Order { kind = 'G', pad = pad, afterWave = after }; }   // upgrade one level
 
     public static void Restore()
     {
@@ -114,6 +116,14 @@ public static class CampaignHarness
     {
         if (spawner.WaveNumber < o.afterWave) return false;
         Node node = pads["Pad" + o.pad];
+        if (o.kind == 'G')   // upgrade the turret on the pad one level
+        {
+            int cost = TurretUpgrades.Current.NextCost(node);
+            if (cost == 0 || !TurretUpgrades.Current.TryUpgrade(node)) return false;
+            outcome.spent += cost;
+            outcome.upgrades++;
+            return true;
+        }
         if (o.kind == 'U')
         {
             LockedPad lp = rubble.First(r => r.node == node);

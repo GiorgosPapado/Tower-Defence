@@ -41,6 +41,9 @@ public static class SceneBuilder
     {
         public Material grass, road, node, ghostOk, ghostNo, ringMat;
         public GameObject tStd, tMis, tLas;
+        // kept so the campaign can build upgraded versions of the same turrets
+        public Material steel, dark, orange, cyan, beam;
+        public GameObject impact, blast;
     }
 
     [MenuItem("TowerDefence/Build Scene")]
@@ -106,6 +109,8 @@ public static class SceneBuilder
         GameObject bulletMissile = MakeBullet("Missile", dark, 0.45f, MisDamage, 2.6f, blast);
 
         // --- turrets
+        kit.steel = steel; kit.dark = dark; kit.orange = orange; kit.cyan = cyan; kit.beam = beam;
+        kit.impact = impact; kit.blast = blast;
         kit.tStd = MakeTurret("StandardTurret", steel, orange, bulletStd, 9f, 2.2f, false, 0, beam);
         kit.tMis = MakeTurret("MissileTurret", dark, orange, bulletMissile, 12f, 0.7f, false, 0, beam);
         kit.tLas = MakeTurret("LaserTurret", dark, cyan, null, 8f, 1f, true, LaserDps, beam);
@@ -201,7 +206,16 @@ public static class SceneBuilder
         spawner.timeBetweenWaves = def.breakSeconds;
         spawner.waves = waves.ToArray();
         var paused = gm.AddComponent<Paused>();
-        if (def.isCampaign) gm.AddComponent<CampaignRules>().mapId = def.id;
+        TurretUpgrades upgrades = null;
+        WaveCallBonus callBonus = null;
+        if (def.isCampaign)
+        {
+            gm.AddComponent<CampaignRules>().mapId = def.id;
+            upgrades = gm.AddComponent<TurretUpgrades>();
+            upgrades.tracks = MakeTracks(kit);
+            callBonus = gm.AddComponent<WaveCallBonus>();
+            callBonus.spawner = spawner;
+        }
 
         var shopGo = new GameObject("Shop");
         shopGo.transform.SetParent(gm.transform);
@@ -225,6 +239,7 @@ public static class SceneBuilder
         // the builder AI reads the one static classic path: campaign scenes get none
         BuilderController builderAi = def.isCampaign ? null : gm.AddComponent<BuilderController>();
         UiBuilder.Build(shop, paused, manager, spawner, builderAi, kit.ghostOk, kit.ghostNo, kit.ringMat);
+        if (def.isCampaign) UiBuilder.CampaignPanels(upgrades, callBonus);
         AudioForge.Place();
 
         EditorSceneManager.SaveScene(scene, def.scene);
@@ -381,9 +396,9 @@ public static class SceneBuilder
     }
 
     static GameObject MakeTurret(string name, Material body, Material accent, GameObject bullet, float range, float rate,
-        bool laser, int dps, Material beam)
+        bool laser, int dps, Material beam, int level = 1)
     {
-        var root = new GameObject(name);
+        var root = new GameObject(level > 1 ? name + "_L" + level : name);
         var head = new GameObject("Head").transform;
         head.SetParent(root.transform, false);
         head.localPosition = new Vector3(0, 0.7f, 0);
@@ -405,6 +420,7 @@ public static class SceneBuilder
         t.fireRate = rate;
         t.bulletPrefab = bullet;
         t.useLaser = laser;
+        if (level > 1) MarkLevel(root.transform, accent, level);
         if (laser)
         {
             var lgo = new GameObject("Laser");
@@ -419,7 +435,51 @@ public static class SceneBuilder
             t.damageOverTime = dps;
             t.slowPct = 0.5f;
         }
-        return Save(root, name);
+        return Save(root, root.name);
+    }
+
+    /// <summary>Level 2 and 3 look different: a larger model and one glowing pip per level above the first, in front of the base.</summary>
+    static void MarkLevel(Transform root, Material accent, int level)
+    {
+        root.localScale = Vector3.one * (1f + 0.1f * (level - 1));
+        for (int i = 0; i < level - 1; i++)
+        {
+            GameObject pip = Prim(PrimitiveType.Cube, "LevelPip", root, Vector3.zero, new Vector3(0.28f, 0.28f, 0.28f), accent, true);
+            pip.transform.localPosition = new Vector3((i - (level - 2) / 2f) * 0.5f, 0.3f, -1.0f);
+            pip.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+        }
+    }
+
+    /// <summary>Level prefabs of the three turrets for a campaign map: the same models with stronger numbers (TurretUpgrades holds the factors).</summary>
+    static TurretUpgrades.Track[] MakeTracks(Kit kit)
+    {
+        var tracks = new List<TurretUpgrades.Track>();
+        // name, shop prefab, price, body, accent, bullet colour material, bullet scale, damage, splash, range, rate, laser dps
+        var specs = new[]
+        {
+            new { name = "Standard", prefab = kit.tStd, cost = PriceStd, body = kit.steel, accent = kit.orange, bulletMat = kit.orange,
+                scale = 0.3f, damage = StdDamage, radius = 0f, range = 9f, rate = 2.2f, laser = false, impact = kit.impact, art = "StandardTurret" },
+            new { name = "Missile", prefab = kit.tMis, cost = PriceMis, body = kit.dark, accent = kit.orange, bulletMat = kit.dark,
+                scale = 0.45f, damage = MisDamage, radius = 2.6f, range = 12f, rate = 0.7f, laser = false, impact = kit.blast, art = "MissileTurret" },
+            new { name = "Laser", prefab = kit.tLas, cost = PriceLas, body = kit.dark, accent = kit.cyan, bulletMat = kit.dark,
+                scale = 0f, damage = LaserDps, radius = 0f, range = 8f, rate = 1f, laser = true, impact = kit.impact, art = "LaserTurret" },
+        };
+        foreach (var s in specs)
+        {
+            var levels = new GameObject[TurretUpgrades.MaxLevel];
+            levels[0] = s.prefab;
+            for (int level = 2; level <= TurretUpgrades.MaxLevel; level++)
+            {
+                GameObject bullet = null;
+                if (!s.laser)
+                    bullet = MakeBullet(s.art.Replace("Turret", "") + "Shot_L" + level, s.bulletMat, s.scale,
+                        (int)TurretUpgrades.Damage(s.damage, level), s.radius, s.impact);
+                levels[level - 1] = MakeTurret(s.art, s.body, s.accent, bullet, TurretUpgrades.Range(s.range, level),
+                    TurretUpgrades.Rate(s.rate, level), s.laser, s.laser ? (int)TurretUpgrades.Damage(s.damage, level) : 0, kit.beam, level);
+            }
+            tracks.Add(new TurretUpgrades.Track { name = s.name, baseCost = s.cost, levels = levels });
+        }
+        return tracks.ToArray();
     }
 
     static Transform MakeEnemy(MapDefinition.EnemySpec spec, Material m, bool route)

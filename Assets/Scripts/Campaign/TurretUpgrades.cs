@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Campaign only: what a built turret has cost so far and what it can become. Upgrading swaps the pad's turret for the
+/// next level prefab (so Turret and Bullet stay as they are), selling refunds <see cref="SellPercent"/> percent of all
+/// money spent on that pad's turret, and the targeting mode is the existing Turret.priority on the instance.
+/// A turret is recorded when BuildManager raises TurretBuilt; BuildManager and Node are used as they are.
+/// </summary>
+public class TurretUpgrades : MonoBehaviour
+{
+    [Serializable]
+    public class Track
+    {
+        public string name;
+        public int baseCost;
+        /// <summary>Level 1 (the shop prefab), level 2, level 3.</summary>
+        public GameObject[] levels;
+    }
+
+    /// <summary>One built turret: the track it follows, its level and every dollar spent on it.</summary>
+    public sealed class Entry
+    {
+        public Track track;
+        public int level = 1;
+        public int spent;
+        public GameObject turret;
+    }
+
+    public const int MaxLevel = 3;
+    public const int SellPercent = 70;
+
+    /// <summary>Percent of the base price paid to reach level 2 and level 3.</summary>
+    private static readonly int[] UpgradePercent = { 0, 60, 90 };
+    /// <summary>Damage and range factors by level; fire rate for bullet turrets. Level prefabs are built with these.</summary>
+    private static readonly float[] DamageFactor = { 1f, 1.5f, 2.2f };
+    private static readonly float[] RangeFactor = { 1f, 1.1f, 1.2f };
+    private static readonly float[] RateFactor = { 1f, 1.1f, 1.25f };
+
+    public static readonly TargetPriority[] Modes = { TargetPriority.Closest, TargetPriority.First, TargetPriority.Strongest };
+
+    public Track[] tracks;
+
+    private readonly Dictionary<Node, Entry> entries = new Dictionary<Node, Entry>();
+
+    public static TurretUpgrades Current { get; private set; }
+
+    public static int UpgradeCost(int baseCost, int toLevel)
+    {
+        if (toLevel < 2 || toLevel > MaxLevel) return 0;
+        return Mathf.RoundToInt(baseCost * UpgradePercent[toLevel - 1] / 100f);
+    }
+
+    public static int SellValue(int spent) { return spent * SellPercent / 100; }
+    public static float Damage(int baseDamage, int level) { return Mathf.Round(baseDamage * DamageFactor[level - 1]); }
+    public static float Range(float baseRange, int level) { return baseRange * RangeFactor[level - 1]; }
+    public static float Rate(float baseRate, int level) { return baseRate * RateFactor[level - 1]; }
+
+    public static string ModeName(TargetPriority p)
+    {
+        return p == TargetPriority.First ? "First" : p == TargetPriority.Strongest ? "Strongest"
+            : p == TargetPriority.Last ? "Last" : "Closest";
+    }
+
+    private void Awake() { Current = this; }
+
+    private void OnDestroy()
+    {
+        if (Current == this) Current = null;
+    }
+
+    private void OnEnable() { GameEvents.TurretBuilt += OnBuilt; }
+    private void OnDisable() { GameEvents.TurretBuilt -= OnBuilt; }
+
+    private void OnBuilt(GameObject turret)
+    {
+        string built = turret.name.Replace("(Clone)", "").Trim();
+        foreach (Track t in tracks)
+        {
+            if (t.levels[0].name != built) continue;
+            foreach (Node node in FindObjectsByType<Node>(FindObjectsSortMode.None))
+            {
+                if (node.turret != turret) continue;
+                entries[node] = new Entry { track = t, level = 1, spent = t.baseCost, turret = turret };
+                return;
+            }
+        }
+    }
+
+    /// <summary>The record of the turret standing on this pad, or null (empty pad, rubble, a turret built outside the rules).</summary>
+    public Entry Get(Node node)
+    {
+        if (node == null || !entries.TryGetValue(node, out Entry e)) return null;
+        if (node.turret != e.turret) { entries.Remove(node); return null; }
+        return e;
+    }
+
+    /// <summary>Price of the next level, or 0 at the top level or on an empty pad.</summary>
+    public int NextCost(Node node)
+    {
+        Entry e = Get(node);
+        return e == null || e.level >= MaxLevel ? 0 : UpgradeCost(e.track.baseCost, e.level + 1);
+    }
+
+    /// <summary>Pays for the next level and swaps the turret. False, and nothing paid, at the top level or when money is short.</summary>
+    public bool TryUpgrade(Node node)
+    {
+        Entry e = Get(node);
+        if (e == null || e.level >= MaxLevel) return false;
+        int cost = UpgradeCost(e.track.baseCost, e.level + 1);
+        if (PlayerStats.Money < cost) return false;
+
+        PlayerStats.Money -= cost;
+        GameObject old = e.turret;
+        TargetPriority mode = old.GetComponent<Turret>().priority;
+        Vector3 at = old.transform.position;
+        old.SetActive(false);   // stops at once; Destroy only acts at the end of the frame
+        Destroy(old);
+
+        e.level++;
+        e.spent += cost;
+        e.turret = Instantiate(e.track.levels[e.level - 1], at, Quaternion.identity);
+        e.turret.GetComponent<Turret>().priority = mode;
+        node.turret = e.turret;
+        GameEvents.RaiseMoneyChanged(PlayerStats.Money);
+        return true;
+    }
+
+    /// <summary>Refund for selling the turret on this pad (0 on an empty pad).</summary>
+    public int SellValueOf(Node node)
+    {
+        Entry e = Get(node);
+        return e == null ? 0 : SellValue(e.spent);
+    }
+
+    /// <summary>Removes the turret and pays <see cref="SellPercent"/> percent of everything spent on it. The pad can be built on again.</summary>
+    public bool Sell(Node node)
+    {
+        Entry e = Get(node);
+        if (e == null) return false;
+        PlayerStats.Money += SellValue(e.spent);
+        e.turret.SetActive(false);
+        Destroy(e.turret);
+        node.turret = null;
+        entries.Remove(node);
+        GameEvents.RaiseMoneyChanged(PlayerStats.Money);
+        return true;
+    }
+
+    /// <summary>Sets the targeting mode; the turret uses it at its next retarget (it re-picks every 0.5 s).</summary>
+    public bool SetMode(Node node, TargetPriority mode)
+    {
+        Entry e = Get(node);
+        if (e == null) return false;
+        e.turret.GetComponent<Turret>().priority = mode;
+        return true;
+    }
+
+    public static TargetPriority NextMode(TargetPriority current)
+    {
+        int i = Array.IndexOf(Modes, current);
+        return Modes[(i + 1) % Modes.Length];
+    }
+}

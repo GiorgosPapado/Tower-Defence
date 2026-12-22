@@ -55,6 +55,51 @@ public static class UiBuilder
         Finish(canvasGo);
     }
 
+    // ---------- campaign extras (called after Build, only for campaign scenes) ----------
+
+    /// <summary>
+    /// Adds the turret panel and routes the Next-wave button through the early-call bonus. Classic scenes never call this,
+    /// so Build and everything it makes stay as they were.
+    /// </summary>
+    public static void CampaignPanels(TurretUpgrades upgrades, WaveCallBonus bonus)
+    {
+        Transform ui = GameObject.Find("Canvas").transform;
+        Toasts toasts = ui.GetComponent<Toasts>();
+
+        Button next = ui.Find("Next wave").GetComponent<Button>();
+        UnityEventTools.RemovePersistentListener(next.onClick, 0);   // the plain SkipCountdown of Build
+        UnityEventTools.AddPersistentListener(next.onClick, new UnityAction(bonus.Call));
+        bonus.toasts = toasts;
+        bonus.label = next.GetComponentInChildren<TMP_Text>();
+
+        Transform card = Card(ui, "TurretPanel", TopRight, new Vector2(-24f, -104f), new Vector2(336f, 296f));
+        // the logic lives on its own always-active object: the card itself is hidden until a turret is picked
+        var logic = new GameObject("TurretPanelLogic", typeof(RectTransform));
+        logic.transform.SetParent(ui, false);
+        var panel = logic.AddComponent<TurretPanel>();
+        panel.upgrades = upgrades;
+        panel.toasts = toasts;
+        panel.root = card.gameObject;
+        panel.title = Label(card, "Title", "Turret", 24, Theme.Text, TopLeft, new Vector2(20f, -14f), new Vector2(296f, 30f),
+            TextAlignmentOptions.Left);
+        panel.body = Label(card, "Body", "", 16, Theme.Muted, TopLeft, new Vector2(20f, -48f), new Vector2(296f, 76f),
+            TextAlignmentOptions.TopLeft);
+        panel.body.textWrappingMode = TextWrappingModes.Normal;
+
+        panel.upgradeButton = Btn(card, "Upgrade", "Upgrade", Top, new Vector2(0f, -134f), new Vector2(296f, 48f), 20, Theme.Gold);
+        panel.upgradeLabel = panel.upgradeButton.GetComponentInChildren<TMP_Text>();
+        UnityEventTools.AddPersistentListener(panel.upgradeButton.onClick, new UnityAction(panel.Upgrade));
+        panel.targetButton = Btn(card, "Target", "Target", Top, new Vector2(0f, -190f), new Vector2(296f, 48f), 20, Theme.Teal);
+        panel.targetLabel = panel.targetButton.GetComponentInChildren<TMP_Text>();
+        UnityEventTools.AddPersistentListener(panel.targetButton.onClick, new UnityAction(panel.CycleTarget));
+        panel.sellButton = Btn(card, "Sell", "Sell", Top, new Vector2(0f, -246f), new Vector2(296f, 40f), 18, Theme.Danger);
+        panel.sellLabel = panel.sellButton.GetComponentInChildren<TMP_Text>();
+        UnityEventTools.AddPersistentListener(panel.sellButton.onClick, new UnityAction(panel.Sell));
+        card.SetSiblingIndex(ui.Find("PausePanel").GetSiblingIndex());   // under the modal cards
+        card.gameObject.SetActive(false);
+        Finish(ui.gameObject);
+    }
+
     // ---------- title screen ----------
 
     public static void Title(string credits)
