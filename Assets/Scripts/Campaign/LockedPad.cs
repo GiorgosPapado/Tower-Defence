@@ -1,3 +1,4 @@
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -31,10 +32,28 @@ public class LockedPad : MonoBehaviour
         if (priceLabel != null) priceLabel.text = "$" + price;
     }
 
-    /// <summary>Pays the price and opens the pad. False (and nothing paid) when it is open already or money is short.</summary>
+    /// <summary>
+    /// True while the first wave still waits for a turret and paying for this pad would leave too little for the cheapest
+    /// one: nothing could then ever be built and the run would never start.
+    /// </summary>
+    public bool WouldStrand()
+    {
+        return FirstWaveGate.Current != null && FirstWaveGate.Current.Waiting && PlayerStats.Money - price < CheapestTurret();
+    }
+
+    private static int CheapestTurret()
+    {
+        TurretUpgrades upgrades = TurretUpgrades.Current;
+        return upgrades != null ? upgrades.tracks.Min(t => t.baseCost) : 0;
+    }
+
+    /// <summary>
+    /// Pays the price and opens the pad. False (and nothing paid) when it is open already, money is short or it would
+    /// strand the run.
+    /// </summary>
     public bool TryUnlock()
     {
-        if (!locked || PlayerStats.Money < price) return false;
+        if (!locked || PlayerStats.Money < price || WouldStrand()) return false;
         PlayerStats.Money -= price;
         locked = false;
         node.turret = null;
@@ -52,7 +71,10 @@ public class LockedPad : MonoBehaviour
         if (!TryUnlock())
         {
             Toasts toasts = FindFirstObjectByType<Toasts>();
-            if (toasts != null) toasts.Show("Clearing this pad costs $" + price + ".", Theme.Danger);
+            if (toasts == null) return;
+            toasts.Show(PlayerStats.Money >= price && WouldStrand()
+                ? "Build a turret first: keep $" + CheapestTurret() + " for it."
+                : "Clearing this pad costs $" + price + ".", Theme.Danger);
         }
     }
 }

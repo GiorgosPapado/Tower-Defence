@@ -61,10 +61,43 @@ public class CampaignPlayTests
     }
 
     [UnityTest]
+    public IEnumerator Clearing_Rubble_Before_The_First_Turret_Always_Leaves_Money_For_One()
+    {
+        yield return Load("Map1");
+        Shop shop = Object.FindFirstObjectByType<Shop>();
+        int cheapest = shop.standardTurret.cost;
+        var refused = new List<LockedPad>();
+        foreach (LockedPad rubble in Object.FindObjectsByType<LockedPad>(FindObjectsSortMode.None).OrderBy(r => r.price))
+        {
+            int before = PlayerStats.Money;
+            if (rubble.TryUnlock()) continue;
+            Assert.AreEqual(before, PlayerStats.Money, "a refusal costs nothing");
+            Assert.IsTrue(rubble.IsLocked);
+            refused.Add(rubble);
+        }
+        Assert.IsNotEmpty(refused, "Map1 starts with less than all its rubble plus a turret");
+        Assert.GreaterOrEqual(PlayerStats.Money, cheapest);
+        LockedPad last = refused.Last();
+        Assert.GreaterOrEqual(PlayerStats.Money, last.price, "refused for the reserve, not for the price");
+        Assert.IsTrue(last.WouldStrand());
+
+        last.SendMessage("OnMouseDown");
+        StringAssert.Contains("Build a turret first", Object.FindFirstObjectByType<Toasts>().text.text);
+
+        Node pad = Object.FindObjectsByType<Node>(FindObjectsSortMode.None).First(n => n.name == "Pad2");
+        BuildManager.instance.SelectTurretToBuild(shop.standardTurret);
+        BuildManager.instance.BuildTurretOn(pad);
+        Assert.IsFalse(FirstWaveGate.Current.Waiting);
+        PlayerStats.Money = last.price;
+        Assert.IsTrue(last.TryUnlock(), "no reserve once the first wave is on its way");
+    }
+
+    [UnityTest]
     public IEnumerator Locked_Pad_Takes_No_Turret_Until_Paid_And_Paying_Costs_Exactly_Its_Price()
     {
         yield return Load("Map1");
         var spawner = Object.FindFirstObjectByType<WaveSpawner>();
+        FirstWaveGate.Current.Release();   // the reserve for a first turret is tested below
         spawner.enabled = false;
         LockedPad rubble = Object.FindObjectsByType<LockedPad>(FindObjectsSortMode.None).First();
         Node node = rubble.node;

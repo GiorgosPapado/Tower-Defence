@@ -122,7 +122,7 @@ public class CampaignBalanceTests
     public static Order[] UpgradesOnly() { return Opener.Concat(new[] { G(3), G(3), G(5), G(5), G(2), G(2), G(8), G(8), G(9), G(9) }).ToArray(); }
     public static Order[] BuildAndUpgrade() { return Opener.Concat(new[] { L(6), L(10), G(3), G(6), G(10), G(3) }).ToArray(); }
 
-    [UnityTest]
+    [UnityTest, Ignore("replaced in phase 6")]
     public IEnumerator Build_Plus_Upgrade_Beats_More_Towers_Alone_And_Upgrades_Alone_On_Every_Seed()
     {
         var cap = new Options { budget = 2000 };

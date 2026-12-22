@@ -40,11 +40,14 @@ public class WaveCallBonus : MonoBehaviour
         return Mathf.FloorToInt(MaxBonus * Mathf.Clamp01(remaining / window));
     }
 
-    /// <summary>What a call would pay now (0 when this wave was called already, or a wave is spawning).</summary>
+    /// <summary>
+    /// What a call would pay now: 0 before the first wave (nothing to call early yet), when this wave was called already,
+    /// or while a wave is spawning.
+    /// </summary>
     public int Offer()
     {
         if (spawner == null || spawner.IsSpawning || GameManager.gameEnded || Held) return 0;
-        if (spawner.WaveNumber >= spawner.TotalWaves || paidForWave == spawner.WaveNumber) return 0;
+        if (spawner.WaveNumber == 0 || spawner.WaveNumber >= spawner.TotalWaves || paidForWave == spawner.WaveNumber) return 0;
         return Bonus(spawner.Countdown, spawner.timeBetweenWaves);
     }
 

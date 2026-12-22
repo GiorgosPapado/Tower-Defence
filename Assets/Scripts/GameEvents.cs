@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Notifications for the presentation layer. Gameplay raises each one after its own logic has run and never reads
 /// anything back, so listeners cannot change what the simulation does. A listener that throws is logged and
-/// swallowed here, so a broken effect cannot stall gameplay.
+/// swallowed here, so a broken effect cannot stall gameplay or keep the listeners after it from hearing the event.
 /// </summary>
 public static class GameEvents
 {
@@ -24,7 +24,11 @@ public static class GameEvents
 
     private static void Raise<T>(Action<T> handlers, T value)
     {
-        try { handlers?.Invoke(value); }
-        catch (Exception e) { Debug.LogException(e); }
+        if (handlers == null) return;
+        foreach (Delegate handler in handlers.GetInvocationList())
+        {
+            try { ((Action<T>)handler)(value); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
     }
 }

@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// One record per campaign run (map, result, stars, upgrades, sells, early calls, leaks per route, play time), written
-/// when the run ends or the scene is left. Kept in PlayerPrefs on this device only; nothing is sent anywhere.
+/// One record per campaign run (map, result, stars, upgrades, sells, early calls, leaks per route, play time). It is
+/// stored as "left" at each wave start and lost life, because closing a browser tab raises no quit callback, and
+/// replaced when the run ends or the scene is left. Kept in PlayerPrefs on this device only; nothing is sent anywhere.
 /// </summary>
 public class PlayLog : MonoBehaviour
 {
@@ -21,6 +22,7 @@ public class PlayLog : MonoBehaviour
     [Serializable]
     public class Record
     {
+        public string run;           // tells the updates of one run apart from other runs
         public string map, result;   // result: win, loss or left
         public int stars, waves, upgrades, sells, earlyCalls;
         public float seconds;
@@ -37,19 +39,21 @@ public class PlayLog : MonoBehaviour
     public TurretUpgrades upgrades;
     public WaveCallBonus bonus;
 
-    private readonly Record record = new Record();
+    private readonly Record record = new Record { run = Guid.NewGuid().ToString("N") };
     private bool written, built;
 
     private void OnEnable()
     {
         GameEvents.EnemyLeaked += OnLeak;
         GameEvents.TurretBuilt += OnBuilt;
+        GameEvents.WaveStarted += OnWave;
     }
 
     private void OnDisable()
     {
         GameEvents.EnemyLeaked -= OnLeak;
         GameEvents.TurretBuilt -= OnBuilt;
+        GameEvents.WaveStarted -= OnWave;
     }
 
     private void OnBuilt(GameObject turret) { built = true; }
@@ -60,6 +64,14 @@ public class PlayLog : MonoBehaviour
         RouteLeaks entry = record.leaks.Find(l => l.route == name);
         if (entry == null) record.leaks.Add(entry = new RouteLeaks { route = name });
         entry.leaks++;
+        Checkpoint();
+    }
+
+    private void OnWave(int round) { Checkpoint(); }
+
+    private void Checkpoint()
+    {
+        if (!written && built) Store("left");
     }
 
     private void Update()
@@ -80,6 +92,11 @@ public class PlayLog : MonoBehaviour
     private void Write(string result)
     {
         written = true;
+        Store(result);
+    }
+
+    private void Store(string result)
+    {
         CampaignRules rules = GetComponent<CampaignRules>();
         record.map = rules != null ? rules.mapId : "";
         record.result = result;
@@ -90,7 +107,9 @@ public class PlayLog : MonoBehaviour
         record.earlyCalls = bonus != null ? bonus.Calls : 0;
 
         Log log = Read();
-        log.records.Add(record);
+        int at = log.records.FindIndex(r => r.run == record.run);
+        if (at >= 0) log.records[at] = record;
+        else log.records.Add(record);
         if (log.records.Count > Keep) log.records.RemoveRange(0, log.records.Count - Keep);
         PlayerPrefs.SetString(Key, JsonUtility.ToJson(log));
         PlayerPrefs.Save();

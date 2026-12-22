@@ -142,6 +142,27 @@ public class CampaignMapTests
         }
     }
 
+    [Test]
+    public void Campaign_Scenes_Have_No_Empty_Material_And_No_Second_Stat_Card()
+    {
+        var empty = new List<string>();
+        var cards = new List<string>();
+        foreach (MapDefinition def in MapDefinition.All.Where(m => m.isCampaign))
+        {
+            EditorSceneManager.OpenScene(def.scene, OpenSceneMode.Single);
+            foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                // a particle system without trails keeps an unused, empty trail slot
+                Material[] used = r is ParticleSystemRenderer ? new[] { r.sharedMaterial } : r.sharedMaterials;
+                if (used.Any(m => m == null)) empty.Add(def.id + ": " + r.transform.parent?.name + "/" + r.name);
+            }
+            if (Object.FindFirstObjectByType<BoardInspector>().infoPanel != null
+                || GameObject.Find("Canvas").transform.Find("TurretInfo") != null) cards.Add(def.id);
+        }
+        Assert.IsEmpty(empty, string.Join(", ", empty));
+        Assert.IsEmpty(cards, "second stat card on: " + string.Join(", ", cards));
+    }
+
     // --- 3. the definition itself ---
 
     [Test]

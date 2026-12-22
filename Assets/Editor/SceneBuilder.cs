@@ -150,6 +150,7 @@ public static class SceneBuilder
         var nodes = new GameObject("Nodes").transform;
         int nodeCount = 0;
         var locked = new List<LockedPad>();
+        Material stone = null;   // one per map: creating the asset again would empty the slots of the pads before
         if (def.pads == null)
         {
             for (int x = 0; x < Cols; x++)
@@ -166,7 +167,11 @@ public static class SceneBuilder
             foreach (MapDefinition.PadSpec pad in def.pads)
             {
                 Node nd = MakePad("Pad" + nodeCount, nodes, pad.cell, kit.node);
-                if (pad.price > 0) locked.Add(MakeRubble(nd, pad.price));
+                if (pad.price > 0)
+                {
+                    if (stone == null) stone = Mat("Rubble", new Color(0.34f, 0.31f, 0.28f));
+                    locked.Add(MakeRubble(nd, pad.price, stone));
+                }
                 nodeCount++;
             }
         }
@@ -260,9 +265,8 @@ public static class SceneBuilder
     }
 
     /// <summary>Rubble over a pad: the pad stays locked (Node and collider off, rubble as its occupant) until paid for.</summary>
-    static LockedPad MakeRubble(Node pad, int price)
+    static LockedPad MakeRubble(Node pad, int price, Material stone)
     {
-        Material stone = Mat("Rubble", new Color(0.34f, 0.31f, 0.28f));
         var rubble = new GameObject("Rubble " + pad.name);
         rubble.transform.position = pad.transform.position + Vector3.up * 0.2f;
         var box = rubble.AddComponent<BoxCollider>();

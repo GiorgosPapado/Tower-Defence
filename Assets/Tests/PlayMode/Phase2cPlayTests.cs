@@ -158,6 +158,14 @@ public class Phase2cPlayTests
         Assert.IsTrue(TurretUpgrades.Current.TryUpgrade(pad));
         yield return null;
         Assert.AreEqual(Tutorial.Step.CallEarly, tutorial.Current);
+        var spawner = Object.FindFirstObjectByType<WaveSpawner>();
+        WaveCallBonus.Current.Call();   // sends wave 1: not an early call
+        yield return null;
+        Assert.AreEqual(Tutorial.Step.CallEarly, tutorial.Current);
+        PlayerStats.Lives = 1000;
+        Time.timeScale = SimClock.DefaultTimeScale;
+        for (int guard = 0; (spawner.WaveNumber < 1 || spawner.IsSpawning) && guard < 3000; guard++) yield return null;
+        yield return null;
         WaveCallBonus.Current.Call();
         yield return null;
         Assert.AreEqual(Tutorial.Step.Done, tutorial.Current);
@@ -205,6 +213,34 @@ public class Phase2cPlayTests
         Assert.AreEqual("Map2", SceneManager.GetActiveScene().name);
         Assert.AreEqual(1f, Time.timeScale);
         Assert.IsFalse(GameManager.gameEnded);
+    }
+
+    [UnityTest]
+    public IEnumerator An_Unfinished_Run_Is_Already_Stored_At_Each_Wave_And_Lost_Life()
+    {
+        yield return Load("Map1");
+        Node pad = Object.FindObjectsByType<Node>(FindObjectsSortMode.None).First(n => n.name == "Pad2");
+        BuildManager.instance.SelectTurretToBuild(Object.FindFirstObjectByType<Shop>().standardTurret);
+        BuildManager.instance.BuildTurretOn(pad);
+        var spawner = Object.FindFirstObjectByType<WaveSpawner>();
+        Transform grunt = spawner.waves[0].groups[0].enemyPrefab;
+        Assert.IsEmpty(PlayLog.Read().records, "nothing before the first wave");
+
+        Time.timeScale = SimClock.DefaultTimeScale;
+        WaveCallBonus.Current.Call();
+        for (int guard = 0; spawner.WaveNumber < 1 && guard < 600; guard++) yield return null;
+        PlayLog.Record record = PlayLog.Read().records.Single();   // nothing was destroyed or quit: a closed tab keeps it
+        Assert.AreEqual("left", record.result);
+        Assert.AreEqual(1, record.waves);
+
+        spawner.enabled = false;
+        Object.Instantiate(grunt).GetComponent<Enemies>().Leak();
+        record = PlayLog.Read().records.Single();
+        Assert.AreEqual(1, record.leaks.Single().leaks);
+
+        GameManager.Instance.Win();
+        yield return null;
+        Assert.AreEqual("win", PlayLog.Read().records.Single().result, "the same record, finished");
     }
 
     [UnityTest]

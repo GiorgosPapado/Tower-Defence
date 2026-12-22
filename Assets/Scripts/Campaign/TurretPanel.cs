@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -98,12 +99,26 @@ public class TurretPanel : MonoBehaviour
 
     private static string Number(float value) { return value.ToString("0.#", CultureInfo.InvariantCulture); }
 
-    private static string Stats(GameObject prefab)
+    private static (string name, string value)[] Stats(GameObject prefab)
     {
         Turret t = prefab.GetComponent<Turret>();
-        if (t.useLaser) return "Damage/s " + t.damageOverTime + "   Range " + Number(t.range);
-        return "Damage " + t.bulletPrefab.GetComponent<Bullet>().damage + "   Range " + Number(t.range)
-            + "   Shots/s " + Number(t.fireRate);
+        if (t.useLaser) return new[] { ("Damage/s", Number(t.damageOverTime)), ("Range", Number(t.range)) };
+        return new[] { ("Damage", Number(t.bulletPrefab.GetComponent<Bullet>().damage)), ("Range", Number(t.range)),
+            ("Shots/s", Number(t.fireRate)) };
+    }
+
+    // one short row per stat with fixed columns, so no line is long enough to wrap
+    private static string Table(GameObject now, GameObject next)
+    {
+        var text = new StringBuilder("<pos=45%>Now<pos=72%>" + (next != null ? "Next" : "Top level"));
+        (string name, string value)[] a = Stats(now);
+        (string name, string value)[] b = next != null ? Stats(next) : null;
+        for (int i = 0; i < a.Length; i++)
+        {
+            text.Append('\n').Append(a[i].name).Append("<pos=45%>").Append(a[i].value);
+            if (b != null) text.Append("<pos=72%>").Append(b[i].value);
+        }
+        return text.ToString();
     }
 
     private void Refresh()
@@ -114,8 +129,7 @@ public class TurretPanel : MonoBehaviour
         if (e == null) return;
 
         title.text = e.track.name + "  LV " + e.level;
-        string next = e.level < TurretUpgrades.MaxLevel ? "\nNext   " + Stats(e.track.levels[e.level]) : "\nTop level";
-        body.text = "Now    " + Stats(e.turret) + next;
+        body.text = Table(e.turret, e.level < TurretUpgrades.MaxLevel ? e.track.levels[e.level] : null);
 
         int cost = upgrades.NextCost(selected);
         upgradeLabel.text = cost > 0 ? "Upgrade  $" + cost : "Fully upgraded";

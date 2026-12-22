@@ -83,9 +83,8 @@ public static class UiBuilder
         panel.root = card.gameObject;
         panel.title = Label(card, "Title", "Turret", 24, Theme.Text, TopLeft, new Vector2(20f, -14f), new Vector2(296f, 30f),
             TextAlignmentOptions.Left);
-        panel.body = Label(card, "Body", "", 16, Theme.Muted, TopLeft, new Vector2(20f, -48f), new Vector2(296f, 76f),
-            TextAlignmentOptions.TopLeft);
-        panel.body.textWrappingMode = TextWrappingModes.Normal;
+        panel.body = Label(card, "Body", "", 16, Theme.Muted, TopLeft, new Vector2(20f, -48f), new Vector2(296f, 80f),
+            TextAlignmentOptions.TopLeft);   // TurretPanel writes short rows, never wrapped
 
         panel.upgradeButton = Btn(card, "Upgrade", "Upgrade", Top, new Vector2(0f, -134f), new Vector2(296f, 48f), 20, Theme.Gold);
         panel.upgradeLabel = panel.upgradeButton.GetComponentInChildren<TMP_Text>();
@@ -98,6 +97,12 @@ public static class UiBuilder
         UnityEventTools.AddPersistentListener(panel.sellButton.onClick, new UnityAction(panel.Sell));
         card.SetSiblingIndex(ui.Find("PausePanel").GetSiblingIndex());   // under the modal cards
         card.gameObject.SetActive(false);
+        // the turret panel is the one stat block on a campaign map: the read-only card goes, the inspector keeps the ring
+        Object.DestroyImmediate(ui.Find("TurretInfo").gameObject);
+        var inspector = Object.FindFirstObjectByType<BoardInspector>();
+        inspector.infoPanel = null;
+        inspector.infoTitle = null;
+        inspector.infoBody = null;
         Slice(ui, def, spawner, upgrades, bonus);
         Finish(ui.gameObject);
     }

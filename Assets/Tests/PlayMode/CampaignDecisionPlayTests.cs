@@ -81,6 +81,60 @@ public class CampaignDecisionPlayTests
     }
 
     [UnityTest]
+    public IEnumerator Panel_Shows_Each_Levels_Stats_In_Rows_That_Fit()
+    {
+        yield return Load();
+        PlayerStats.Money = 5000;
+        TurretBlueprint[] kinds = { shop.standardTurret, shop.missileLauncher, shop.LaserLauncher };
+        foreach (TurretBlueprint kind in kinds)
+        {
+            Build(kind, pad2);
+            panel.Select(pad2);
+            for (int level = 1; level <= TurretUpgrades.MaxLevel; level++)
+            {
+                if (level > 1) panel.Upgrade();
+                Turret turret = pad2.turret.GetComponent<Turret>();
+                string[] rows = panel.body.text.Split('\n');
+                Assert.AreEqual(turret.useLaser ? 3 : 4, rows.Length, panel.body.text);
+                string damage = turret.useLaser ? turret.damageOverTime.ToString()
+                    : turret.bulletPrefab.GetComponent<Bullet>().damage.ToString();
+                StringAssert.Contains("<pos=45%>" + damage, rows[1], kind.prefab.name + " level " + level);
+                StringAssert.Contains(level < TurretUpgrades.MaxLevel ? "Next" : "Top level", rows[0]);
+
+                panel.body.ForceMeshUpdate();
+                Assert.AreEqual(rows.Length, panel.body.textInfo.lineCount, "no row wraps: " + panel.body.text);
+                Assert.LessOrEqual(panel.body.textBounds.max.x, panel.body.rectTransform.rect.xMax + 0.5f, "too wide");
+                Assert.LessOrEqual(panel.body.preferredHeight, panel.body.rectTransform.rect.height + 0.5f, "too tall");
+            }
+            panel.Sell();
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator The_Range_Ring_Follows_The_Upgraded_Turret()
+    {
+        yield return Load();
+        PlayerStats.Money = 1000;
+        var inspector = Object.FindFirstObjectByType<BoardInspector>();
+        Build(shop.standardTurret, pad2);
+        inspector.InspectPad(pad2);
+        inspector.Preview(null);
+        float Radius() { return inspector.ring.GetPosition(0).x - pad2.turret.transform.position.x; }
+        float before = Radius();
+
+        Assert.IsTrue(upgrades.TryUpgrade(pad2));
+        yield return null;   // the old turret is gone
+        inspector.Preview(null);
+        Assert.IsTrue(inspector.ring.enabled);
+        Assert.AreEqual(pad2.turret.GetComponent<Turret>().range, Radius(), 0.001f);
+        Assert.Greater(Radius(), before);
+
+        Assert.IsTrue(upgrades.Sell(pad2));
+        inspector.Preview(null);
+        Assert.IsFalse(inspector.ring.enabled, "no ring after selling");
+    }
+
+    [UnityTest]
     public IEnumerator Sell_At_Level_One_Refunds_70_Percent_Of_Each_Turret_Kind()
     {
         yield return Load();
@@ -235,6 +289,29 @@ public class CampaignDecisionPlayTests
         typeof(WaveSpawner).GetField("countdown", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(spawner, seconds);
     }
 
+    private void SetWaveNumber(int number)
+    {
+        typeof(WaveSpawner).GetField("waveIndex", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(spawner, number);
+    }
+
+    [UnityTest]
+    public IEnumerator No_Bonus_Before_The_First_Wave_But_The_Call_Still_Starts_It()
+    {
+        yield return Load(spawning: true);
+        WaveCallBonus bonus = WaveCallBonus.Current;
+        Time.timeScale = SimClock.DefaultTimeScale;
+        PlayerStats.Money = 100;
+        PlayerStats.Lives = 1000;
+        SetCountdown(5f);
+        Assert.AreEqual(0, bonus.Offer());
+        bonus.Call();
+        Assert.AreEqual(100, PlayerStats.Money);
+        Assert.AreEqual(0, bonus.Calls, "not an early call for the tutorial either");
+        int guard = 0;
+        while (spawner.WaveNumber < 1 && guard++ < 60) yield return null;
+        Assert.AreEqual(1, spawner.WaveNumber, "sent at once, not after the countdown");
+    }
+
     [UnityTest]
     public IEnumerator Early_Call_Bonus_Scales_With_Time_Left_And_Is_Zero_After_The_Countdown()
     {
@@ -243,6 +320,7 @@ public class CampaignDecisionPlayTests
         Assert.IsNotNull(bonus);
         float window = spawner.timeBetweenWaves;
         Assert.AreEqual(5f, window);
+        SetWaveNumber(1);
 
         PlayerStats.Money = 100;
         SetCountdown(window);
@@ -274,9 +352,7 @@ public class CampaignDecisionPlayTests
         PlayerStats.Money = 100;
         PlayerStats.Lives = 1000;   // nothing defends the road in this test
 
-        SetCountdown(5f);
-        bonus.Call();   // wave 1 called with the whole break left: +15, and the unchanged SkipCountdown starts it
-        Assert.AreEqual(115, PlayerStats.Money);
+        bonus.Call();   // wave 1: sent without a bonus
         int guard = 0;
         while (!spawner.IsSpawning && guard++ < 600) yield return null;
         Assert.IsTrue(spawner.IsSpawning, "the call must start the wave");
@@ -306,6 +382,6 @@ public class CampaignDecisionPlayTests
         before = PlayerStats.Money;
         bonus.Call();
         Assert.AreEqual(before, PlayerStats.Money, "no bonus at zero time left");
-        Assert.AreEqual(15 + offer, bonus.TotalPaid);
+        Assert.AreEqual(offer, bonus.TotalPaid);
     }
 }
