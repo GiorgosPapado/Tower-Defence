@@ -37,12 +37,12 @@ def write_zip(name, items):
 def main():
     windows = os.path.join(ROOT, "build", "Windows")
     web = os.path.join(ROOT, "build", "WebGL")
-    for need in (os.path.join(windows, "Outpost.exe"), os.path.join(web, "index.html")):
+    for need in (os.path.join(windows, "Amazefront.exe"), os.path.join(web, "index.html")):
         if not os.path.exists(need):
             sys.exit("missing " + need)
     extra = [(os.path.join(ROOT, f), f) for f in ("LICENSE", "THIRD_PARTY_NOTICES.md")]
-    write_zip("Outpost-windows.zip", list(entries(windows)) + extra)
-    write_zip("Outpost-web.zip", list(entries(web)))
+    write_zip("Amazefront-windows.zip", list(entries(windows)) + extra)
+    write_zip("Amazefront-web.zip", list(entries(web)))
 
 
 main()

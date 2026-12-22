@@ -5,6 +5,9 @@ using UnityEngine;
 /// <summary>
 /// Frame-rate probe of the browser build, created only when the page address contains perf=1. It measures a
 /// 60 second window that starts when wave 8 starts (or on F9) and shows the mean and the 1% low on screen.
+/// In the portal measurement build (scripting define PORTAL_PERF, built by PortalBuilder.BuildPerf only) it is
+/// always installed, logs "PERF" lines to the console (scene ready, one line per second, the summary) and, with
+/// fast=1 in the page address, runs the game at 4x until wave 8 starts so the AI reaches it quickly.
 /// </summary>
 public class PerfProbe : MonoBehaviour
 {
@@ -15,11 +18,21 @@ public class PerfProbe : MonoBehaviour
     private float elapsed;
     private bool measuring;
     private string result = "waiting for wave 8 (F9 starts now)";
+#if PORTAL_PERF
+    private bool fastForward;
+    private float second;
+    private int secondFrames;
+    private float secondWorst;
+#endif
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Install()
     {
+#if PORTAL_PERF
+        Debug.Log("PERF scene-ready unity-seconds=" + Time.realtimeSinceStartup.ToString("F2"));
+#else
         if (!Wanted(Application.absoluteURL)) return;
+#endif
         DontDestroyOnLoad(new GameObject("PerfProbe", typeof(PerfProbe)));
     }
 
@@ -52,22 +65,51 @@ public class PerfProbe : MonoBehaviour
     private void OnWave(int wave)
     {
         if (wave == StartWave) Begin();
+#if PORTAL_PERF
+        Debug.Log("PERF wave " + wave + " started");
+        if (wave >= StartWave) fastForward = false;
+        if (wave == StartWave) Time.timeScale = SpeedControl.Speed;
+#endif
     }
+
+#if PORTAL_PERF
+    private void Awake()
+    {
+        fastForward = Application.absoluteURL != null && Application.absoluteURL.Contains("fast=1");
+    }
+#endif
 
     private void Begin()
     {
         frames.Clear();
         elapsed = 0f;
         measuring = true;
+#if PORTAL_PERF
+        second = 0f; secondFrames = 0; secondWorst = 0f;
+        Debug.Log("PERF window-start " + Screen.width + "x" + Screen.height);
+#endif
     }
 
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.F9)) Begin();
+#if PORTAL_PERF
+        if (fastForward && Time.timeScale > 0f && !GameManager.gameEnded) Time.timeScale = 4f;
+#endif
         if (!measuring) return;
         float frame = Time.unscaledDeltaTime;
         frames.Add(frame);
         elapsed += frame;
+#if PORTAL_PERF
+        second += frame; secondFrames++; secondWorst = Mathf.Max(secondWorst, frame);
+        if (second >= 1f)
+        {
+            Debug.Log("PERF fps=" + (secondFrames / second).ToString("F1") + " worst-frame-ms=" + (secondWorst * 1000f).ToString("F1")
+                + " t=" + Mathf.FloorToInt(elapsed));
+            second = 0f; secondFrames = 0; secondWorst = 0f;
+        }
+        if (GameManager.gameEnded && elapsed < Window) elapsed = Window;   // the run ended early: report what was measured
+#endif
         result = "measuring " + Mathf.FloorToInt(elapsed) + " / " + Window + " s";
         if (elapsed < Window) return;
         measuring = false;

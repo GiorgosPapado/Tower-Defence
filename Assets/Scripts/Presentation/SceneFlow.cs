@@ -28,6 +28,9 @@ public class SceneFlow : MonoBehaviour
 
     public void WatchAi() { Load(GameScene, true); }
 
+    /// <summary>A campaign map by scene name ("Map1").</summary>
+    public void PlayMap(string scene) { Load(scene, false); }
+
     /// <summary>Desktop players only; a browser tab cannot be closed by the page, so the button is hidden there.</summary>
     public void Quit() { Application.Quit(); }
 

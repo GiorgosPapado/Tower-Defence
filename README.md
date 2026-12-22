@@ -1,6 +1,6 @@
-# Tower Defence
+# Amazefront
 
-A 3D tower defence game made in Unity. Place turrets on build nodes, earn money for kills, and stop eight waves of enemies before they drain your 10 lives. The project also contains a small learned "builder" AI that can play the game for you and doubles as a balance-testing tool.
+Amazefront is a 3D tower defence game made in Unity. Place turrets on build nodes, earn money for kills, and stop eight waves of enemies before they drain your 10 lives. The project also contains a small learned "builder" AI that can play the game for you and doubles as a balance-testing tool.
 
 [![CI](https://github.com/GiorgosPapado/Tower-Defence/actions/workflows/ci.yml/badge.svg)](https://github.com/GiorgosPapado/Tower-Defence/actions/workflows/ci.yml)
 

@@ -1,0 +1,53 @@
+using UnityEngine;
+
+/// <summary>
+/// Campaign replacement for EnemyMovement: follows its own route from the RouteSet, sets distanceToGoal along that
+/// route (so First/Last targeting stays correct) and leaks at the exit. It never reads WayPoints.points, so a static
+/// path left over from a classic scene cannot affect it.
+/// </summary>
+[RequireComponent(typeof(Enemies))]
+public class RouteMovement : MonoBehaviour
+{
+    private Enemies enemy;
+    private RouteSet.Route route;
+    private int next;
+
+    public string RouteName { get { return route != null ? route.name : ""; } }
+
+    private void Awake()
+    {
+        enemy = GetComponent<Enemies>();
+        RouteSet set = RouteSet.Current;
+        if (set == null)
+        {
+            Debug.LogError("RouteMovement needs a RouteSet in the scene");
+            enabled = false;
+            return;
+        }
+        route = set.Claim();
+        // the unchanged WaveSpawner put the enemy at its own spawn point: move it to the start of its route in the same frame
+        transform.position = route.points[0];
+        next = 1;
+        enemy.distanceToGoal = route.Remaining(transform.position, next);
+    }
+
+    private void Update()
+    {
+        if (enemy.IsDead) return;
+
+        // MoveTowards never overshoots, so enemies cannot orbit a waypoint at high speed.
+        transform.position = Vector3.MoveTowards(transform.position, route.points[next], enemy.speed * Time.deltaTime);
+
+        if ((transform.position - route.points[next]).sqrMagnitude <= 0.0025f)
+        {
+            if (next >= route.LastIndex)
+            {
+                enemy.Leak();
+                return;
+            }
+            next++;
+        }
+
+        enemy.distanceToGoal = route.Remaining(transform.position, next);
+    }
+}

@@ -1,3 +1,4 @@
+using System.Linq;
 using TMPro;
 using UnityEditor.Events;
 using UnityEngine;
@@ -40,18 +41,148 @@ public static class UiBuilder
         TopControls(ui, paused, ai, out GameObject about);
         Inspector(ui, cards, controls, ghostOk, ghostNo, ringMaterial);
 
-        TMP_Text hint = Label(ui, "Hint", "1  2  3  select      Esc  cancel\nF  speed      P  pause      B  AI\n"
+        string aiKey = ai != null ? "      B  AI" : "";   // campaign maps have no AI
+        TMP_Text hint = Label(ui, "Hint", "1  2  3  select      Esc  cancel\nF  speed      P  pause" + aiKey + "\n"
             + "Wheel  zoom      Middle drag  pan\nH  hide HUD", 16,
             Theme.Muted, BottomLeft, new Vector2(24f, 24f), new Vector2(340f, 96f), TextAlignmentOptions.BottomLeft);
         hint.lineSpacing = 8f;
         canvasGo.AddComponent<PhotoMode>();
 
         // modal cards last, so they draw over the HUD
-        AboutCard(about);
+        if (about != null) AboutCard(about);
         PauseCard(ui, paused, scaler, flow, sound);
-        manager.gameOverUI = EndCard(ui, "GameOverPanel", "OUTPOST LOST", Theme.Danger, "Retry", spawner, flow);
-        manager.winUI = EndCard(ui, "WinPanel", "OUTPOST HELD", Theme.Teal, "Play again", spawner, flow);
+        manager.gameOverUI = EndCard(ui, "GameOverPanel", "BASE LOST", Theme.Danger, "Retry", spawner, flow);
+        manager.winUI = EndCard(ui, "WinPanel", "BASE HELD", Theme.Teal, "Play again", spawner, flow);
         Finish(canvasGo);
+    }
+
+    // ---------- campaign extras (called after Build, only for campaign scenes) ----------
+
+    /// <summary>
+    /// Adds the turret panel and routes the Next-wave button through the early-call bonus. Classic scenes never call this,
+    /// so Build and everything it makes stay as they were.
+    /// </summary>
+    public static void CampaignPanels(TurretUpgrades upgrades, WaveCallBonus bonus, MapDefinition def, WaveSpawner spawner)
+    {
+        Transform ui = GameObject.Find("Canvas").transform;
+        Toasts toasts = ui.GetComponent<Toasts>();
+
+        Button next = ui.Find("Next wave").GetComponent<Button>();
+        UnityEventTools.RemovePersistentListener(next.onClick, 0);   // the plain SkipCountdown of Build
+        UnityEventTools.AddPersistentListener(next.onClick, new UnityAction(bonus.Call));
+        bonus.toasts = toasts;
+        bonus.label = next.GetComponentInChildren<TMP_Text>();
+
+        Transform card = Card(ui, "TurretPanel", TopRight, new Vector2(-24f, -104f), new Vector2(336f, 296f));
+        // the logic lives on its own always-active object: the card itself is hidden until a turret is picked
+        var logic = new GameObject("TurretPanelLogic", typeof(RectTransform));
+        logic.transform.SetParent(ui, false);
+        var panel = logic.AddComponent<TurretPanel>();
+        panel.upgrades = upgrades;
+        panel.toasts = toasts;
+        panel.root = card.gameObject;
+        panel.title = Label(card, "Title", "Turret", 24, Theme.Text, TopLeft, new Vector2(20f, -14f), new Vector2(296f, 30f),
+            TextAlignmentOptions.Left);
+        panel.body = Label(card, "Body", "", 16, Theme.Muted, TopLeft, new Vector2(20f, -48f), new Vector2(296f, 80f),
+            TextAlignmentOptions.TopLeft);   // TurretPanel writes short rows, never wrapped
+
+        panel.upgradeButton = Btn(card, "Upgrade", "Upgrade", Top, new Vector2(0f, -134f), new Vector2(296f, 48f), 20, Theme.Gold);
+        panel.upgradeLabel = panel.upgradeButton.GetComponentInChildren<TMP_Text>();
+        UnityEventTools.AddPersistentListener(panel.upgradeButton.onClick, new UnityAction(panel.Upgrade));
+        panel.targetButton = Btn(card, "Target", "Target", Top, new Vector2(0f, -190f), new Vector2(296f, 48f), 20, Theme.Teal);
+        panel.targetLabel = panel.targetButton.GetComponentInChildren<TMP_Text>();
+        UnityEventTools.AddPersistentListener(panel.targetButton.onClick, new UnityAction(panel.CycleTarget));
+        panel.sellButton = Btn(card, "Sell", "Sell", Top, new Vector2(0f, -246f), new Vector2(296f, 40f), 18, Theme.Danger);
+        panel.sellLabel = panel.sellButton.GetComponentInChildren<TMP_Text>();
+        UnityEventTools.AddPersistentListener(panel.sellButton.onClick, new UnityAction(panel.Sell));
+        card.SetSiblingIndex(ui.Find("PausePanel").GetSiblingIndex());   // under the modal cards
+        card.gameObject.SetActive(false);
+        // the turret panel is the one stat block on a campaign map: the read-only card goes, the inspector keeps the ring
+        Object.DestroyImmediate(ui.Find("TurretInfo").gameObject);
+        var inspector = Object.FindFirstObjectByType<BoardInspector>();
+        inspector.infoPanel = null;
+        inspector.infoTitle = null;
+        inspector.infoBody = null;
+        Slice(ui, def, spawner, upgrades, bonus);
+        Finish(ui.gameObject);
+    }
+
+    // first wave waits, spawn preview, tutorial, stars with "Next map", play log
+    static void Slice(Transform ui, MapDefinition def, WaveSpawner spawner, TurretUpgrades upgrades, WaveCallBonus bonus)
+    {
+        GameObject master = spawner.gameObject;
+        var wavePanel = ui.Find("WaveCard").GetComponent<WavePanel>();
+        var gate = master.AddComponent<FirstWaveGate>();
+        gate.spawner = spawner;
+        gate.panel = wavePanel;
+        var log = master.AddComponent<PlayLog>();
+        log.spawner = spawner;
+        log.upgrades = upgrades;
+        log.bonus = bonus;
+
+        if (def.routes.Length > 1)
+        {
+            var preview = master.AddComponent<RoutePreview>();
+            preview.spawner = spawner;
+            preview.panel = wavePanel;
+            preview.markers = def.routes.Select(r =>
+            {
+                var label = new GameObject("SpawnLabel " + r.name).AddComponent<TextMeshPro>();
+                label.transform.position = MapDefinition.CellPos(r.corners[0], 3.6f);
+                label.text = r.name.ToUpperInvariant();
+                label.fontSize = 9f;
+                label.alignment = TextAlignmentOptions.Center;
+                label.color = Theme.Muted;
+                label.gameObject.AddComponent<Billboard>();
+                return (TMP_Text)label;
+            }).ToArray();
+            wavePanel.preview.enableAutoSizing = true;
+            wavePanel.preview.fontSizeMin = 12f;
+            wavePanel.preview.fontSizeMax = 18f;
+        }
+
+        Transform tip = Card(ui, "Tutorial", Top, new Vector2(0f, -124f), new Vector2(760f, 56f));
+        var logic = new GameObject("TutorialLogic", typeof(RectTransform));
+        logic.transform.SetParent(ui, false);
+        var tutorial = logic.AddComponent<Tutorial>();
+        tutorial.upgrades = upgrades;
+        tutorial.bonus = bonus;
+        tutorial.root = tip.gameObject;
+        tutorial.text = Label(tip, "Text", "", 18, Theme.Text, Left, new Vector2(20f, 0f), new Vector2(620f, 44f),
+            TextAlignmentOptions.Left);
+        tutorial.text.textWrappingMode = TextWrappingModes.Normal;
+        Button skip = Btn(tip, "Skip", "Skip", Right, new Vector2(-10f, 0f), new Vector2(96f, 40f), 18, Theme.Teal);
+        UnityEventTools.AddPersistentListener(skip.onClick, new UnityAction(tutorial.Skip));
+        tip.SetSiblingIndex(ui.Find("PausePanel").GetSiblingIndex());
+
+        EndSlice(ui, def);
+    }
+
+    static void EndSlice(Transform ui, MapDefinition def)
+    {
+        Transform shade = ui.Find("WinPanel");
+        Transform card = shade.Find("Card");
+        var size = new Vector2(560f, 580f);
+        var grow = size - ((RectTransform)card).sizeDelta;
+        ((RectTransform)card).sizeDelta = size;
+        if (card.Find("Frame") is RectTransform frame) frame.sizeDelta += grow;
+
+        var end = shade.gameObject.AddComponent<CampaignEndCard>();
+        end.mapId = def.id;
+        end.label = Label(card, "StarsText", "", 22, Theme.Muted, Top, new Vector2(0f, -336f), new Vector2(400f, 30f),
+            TextAlignmentOptions.Center);
+        end.pips = new Image[StarRating.Max];
+        for (int i = 0; i < StarRating.Max; i++)
+        {
+            end.pips[i] = Picture(card, "Star" + i, bar, Theme.Raised, Top, new Vector2((i - 1) * 56f, -374f), new Vector2(30f, 30f));
+            var rt = end.pips[i].rectTransform;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2((i - 1) * 56f, -390f);
+            rt.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        }
+        Button next = Btn(card, "NextMap", "Next map", Bottom, new Vector2(0f, 108f), new Vector2(448f, 56f), 24, Theme.Gold);
+        UnityEventTools.AddPersistentListener(next.onClick, new UnityAction(end.NextMap));
+        end.nextButton = next.gameObject;
     }
 
     // ---------- title screen ----------
@@ -67,33 +198,56 @@ public static class UiBuilder
         var sound = scaler.gameObject.AddComponent<SoundControls>();
         scaler.gameObject.AddComponent<UiOptions>().scaler = scaler;
 
-        Transform card = Card(ui, "Menu", Left, new Vector2(96f, 0f), new Vector2(480f, 776f));
-        Label(card, "Title", "OUTPOST", 72, Theme.Text, Top, new Vector2(0f, -48f), new Vector2(440f, 88f),
-            TextAlignmentOptions.Center).characterSpacing = 12f;
-        Label(card, "Subtitle", "TOWER DEFENCE", 20, Theme.Muted, Top, new Vector2(0f, -136f), new Vector2(440f, 28f),
+        Transform card = Card(ui, "Menu", Left, new Vector2(96f, 0f), new Vector2(480f, 704f));
+        Label(card, "Title", "AMAZEFRONT", 54, Theme.Text, Top, new Vector2(0f, -48f), new Vector2(456f, 88f),
+            TextAlignmentOptions.Center).characterSpacing = 6f;
+        Label(card, "Subtitle", "TOWER DEFENCE", 20, Theme.Muted, Top, new Vector2(0f, -128f), new Vector2(440f, 28f),
             TextAlignmentOptions.Center).characterSpacing = 24f;
-        Picture(card, "Accent", bar, Theme.Gold, Top, new Vector2(0f, -184f), new Vector2(64f, 4f));
+        Picture(card, "Accent", bar, Theme.Gold, Top, new Vector2(0f, -172f), new Vector2(64f, 4f));
 
-        Button play = Btn(card, "Play", "Play", Top, new Vector2(0f, -224f), new Vector2(384f, 80f), 32, Theme.Gold);
+        Transform maps = Modal(ui, "CampaignPanel", "CAMPAIGN", Theme.Gold, new Vector2(640f, 440f));
+        Button first = Btn(maps, "Map1", "Map 1: one road", Top, new Vector2(0f, -128f), new Vector2(448f, 80f), 28, Theme.Gold);
+        UnityEventTools.AddStringPersistentListener(first.onClick, flow.PlayMap, "Map1");
+        Button second = Btn(maps, "Map2", "Map 2: two spawns", Top, new Vector2(0f, -224f), new Vector2(448f, 80f), 28, Theme.Gold);
+        UnityEventTools.AddStringPersistentListener(second.onClick, flow.PlayMap, "Map2");
+        Button back = Btn(maps, "Close", "Back", Bottom, new Vector2(0f, 24f), new Vector2(200f, 56f), 22, Theme.Teal);
+        UnityEventTools.AddBoolPersistentListener(back.onClick, maps.parent.gameObject.SetActive, false);
+
+        Button campaign = Btn(card, "Campaign", "Campaign", Top, new Vector2(0f, -208f), new Vector2(384f, 80f), 32, Theme.Gold);
+        UnityEventTools.AddBoolPersistentListener(campaign.onClick, maps.parent.gameObject.SetActive, true);
+        Button play = Btn(card, "Play", "Training: the classic map", Top, new Vector2(0f, -304f), new Vector2(384f, 64f), 22,
+            Theme.Teal);
         UnityEventTools.AddPersistentListener(play.onClick, new UnityAction(flow.Play));
-        Button watch = Btn(card, "Watch", "Watch the AI play", Top, new Vector2(0f, -320f), new Vector2(384f, 64f), 24, Theme.Teal);
+        var note = Label(card, "TrainingNote", "Easy. The map the AI learned on.", 17, Theme.Muted, Top,
+            new Vector2(0f, -372f), new Vector2(440f, 24f), TextAlignmentOptions.Center);
+        Button watch = Btn(card, "Watch", "Watch the AI play", Top, new Vector2(0f, -404f), new Vector2(384f, 56f), 22, Theme.Teal);
         UnityEventTools.AddPersistentListener(watch.onClick, new UnityAction(flow.WatchAi));
 
         Transform how = Modal(ui, "HowToPanel", "HOW TO PLAY", Theme.Teal, new Vector2(800f, 640f));
-        Body(how, "Hold the outpost through 8 waves. Every robot that reaches the exit costs one life.\n\n"
-            + "Pick a turret (1, 2, 3 or the cards) and click a pad beside the road. Robots you destroy pay for more.\n\n"
+        Body(how, "Hold your base through every wave. Every robot that reaches the exit costs one life.\n\n"
+            + "Pick a turret (1, 2, 3 or the cards) and click a pad beside the road. Robots you destroy pay for more. "
+            + "In the campaign, click a turret to upgrade or sell it, and call waves early for a bonus.\n\n"
             + "Standard: cheap, fast fire.\nMissile: splash damage on groups.\nLaser: a beam that slows.\n"
             + "Armoured robots shrug off small hits.\n\n"
-            + "Esc cancel, F speed, P pause, B AI on or off, M mute, H hides the HUD.\nWheel zooms, middle drag or WASD pans.", 456f);
-        Open(card, "How", "How to play", new Vector2(0f, -400f), how);
+            + "Esc cancel, F speed, P pause, M mute, H hides the HUD.\nWheel zooms, middle drag or WASD pans.", 456f);
+        Button howButton = Open(card, "How", "How to play", new Vector2(-98f, -476f), 188f, how);
         Transform creditCard = Modal(ui, "CreditsPanel", "CREDITS", Theme.Teal, new Vector2(800f, 640f));
         Body(creditCard, credits, 432f);
-        Open(card, "Credits", "Credits", new Vector2(0f, -480f), creditCard);
+        Button creditButton = Open(card, "Credits", "Credits", new Vector2(98f, -476f), 188f, creditCard);
 
-        SoundRow(card, sound, -600f, 384f);
-        Button quit = Btn(card, "Quit", "Quit", Top, new Vector2(0f, -672f), new Vector2(384f, 56f), 20, Theme.Danger);
+        SoundRow(card, sound, -548f, 384f);
+        Button quit = Btn(card, "Quit", "Quit", Top, new Vector2(0f, -620f), new Vector2(384f, 56f), 20, Theme.Danger);
         UnityEventTools.AddPersistentListener(quit.onClick, new UnityAction(flow.Quit));
         quit.gameObject.AddComponent<DesktopOnly>().shrinkParentBy = 72f;
+
+        // a build without the classic map (the portal) has no Training and no AI: the menu closes up
+        var menu = scaler.gameObject.AddComponent<TitleMenu>();
+        menu.classicOnly = new[] { play.gameObject, note.gameObject, watch.gameObject };
+        menu.below = new[] { (RectTransform)howButton.transform, (RectTransform)creditButton.transform,
+            (RectTransform)card.Find("Mute"), (RectTransform)card.Find("Volume"), (RectTransform)quit.transform };
+        menu.card = (RectTransform)card;
+        menu.shift = 172f;
+        maps.parent.SetAsLastSibling();
         how.parent.SetAsLastSibling();
         creditCard.parent.SetAsLastSibling();
         Finish(scaler.gameObject);
@@ -108,10 +262,11 @@ public static class UiBuilder
         UnityEventTools.AddBoolPersistentListener(close.onClick, card.parent.gameObject.SetActive, false);
     }
 
-    static void Open(Transform menu, string name, string text, Vector2 pos, Transform modal)
+    static Button Open(Transform menu, string name, string text, Vector2 pos, float width, Transform modal)
     {
-        Button button = Btn(menu, name, text, Top, pos, new Vector2(384f, 64f), 24, Theme.Teal);
+        Button button = Btn(menu, name, text, Top, pos, new Vector2(width, 56f), 20, Theme.Teal);
         UnityEventTools.AddBoolPersistentListener(button.onClick, modal.parent.gameObject.SetActive, true);
+        return button;
     }
 
     static CanvasScaler CreateCanvas()
@@ -231,7 +386,7 @@ public static class UiBuilder
 
     static void TopControls(Transform ui, Paused paused, BuilderController ai, out GameObject about)
     {
-        Transform card = Card(ui, "Controls", TopRight, new Vector2(-24f, -16f), new Vector2(360f, 72f));
+        Transform card = Card(ui, "Controls", TopRight, new Vector2(-24f, -16f), new Vector2(ai != null ? 360f : 164f, 72f));
         Button speed = Btn(card, "Speed", "1x", Left, new Vector2(12f, 0f), new Vector2(72f, 48f), 22, Theme.Teal);
         var control = speed.gameObject.AddComponent<SpeedControl>();
         control.label = speed.GetComponentInChildren<TMP_Text>();
@@ -240,6 +395,9 @@ public static class UiBuilder
         Button pause = Btn(card, "Pause", "", Left, new Vector2(92f, 0f), new Vector2(56f, 48f), 20, Theme.Teal);
         Icon(pause.transform, UiSprites.Pause(), Theme.Text, Middle, Vector2.zero, 24f);
         UnityEventTools.AddPersistentListener(pause.onClick, new UnityAction(paused.Toggle));
+
+        about = null;
+        if (ai == null) return;   // campaign maps: no AI button and no AI explanation
 
         Button toggle = Btn(card, "AI", "AI: OFF", Left, new Vector2(156f, 0f), new Vector2(136f, 48f), 20, Theme.Teal);
         ai.labelText = toggle.GetComponentInChildren<TMP_Text>();

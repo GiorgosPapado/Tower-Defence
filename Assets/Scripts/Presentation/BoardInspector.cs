@@ -26,6 +26,7 @@ public class BoardInspector : MonoBehaviour
     private readonly RaycastHit[] hits = new RaycastHit[16];
     private GameObject ghost;
     private Turret inspected;
+    private Node inspectedPad;
 
     public GameObject Ghost { get { return ghost; } }
 
@@ -58,7 +59,7 @@ public class BoardInspector : MonoBehaviour
     {
         if (node.turret != null)
         {
-            Inspect(node.turret.GetComponent<Turret>());
+            InspectPad(node);
             return;
         }
         Inspect(null);
@@ -92,7 +93,7 @@ public class BoardInspector : MonoBehaviour
         }
         else if (node != null && node.turret != null)
             Ring(node.turret.transform.position, node.turret.GetComponent<Turret>().range, Theme.Teal);
-        else if (inspected != null)
+        else if (FollowPad() != null)
             Ring(inspected.transform.position, inspected.range, Theme.Gold);
         else if (ring != null)
             ring.enabled = false;
@@ -139,9 +140,27 @@ public class BoardInspector : MonoBehaviour
     // the UI is in English, so decimals use a point whatever the system locale is
     private static string Number(float value) { return value.ToString("0.##", CultureInfo.InvariantCulture); }
 
+    /// <summary>Inspects the turret on a pad and keeps to that pad: an upgrade swaps the turret object.</summary>
+    public void InspectPad(Node node)
+    {
+        Inspect(node.turret.GetComponent<Turret>());
+        inspectedPad = node;
+    }
+
+    private Turret FollowPad()
+    {
+        if (inspectedPad != null)
+        {
+            inspected = inspectedPad.turret != null ? inspectedPad.turret.GetComponent<Turret>() : null;
+            if (inspected == null) inspectedPad = null;   // sold: a later turret on this pad is not selected
+        }
+        return inspected;
+    }
+
     public void Inspect(Turret turret)
     {
         inspected = turret;
+        inspectedPad = null;
         if (infoPanel == null) return;
         infoPanel.SetActive(turret != null);
         if (turret == null) return;

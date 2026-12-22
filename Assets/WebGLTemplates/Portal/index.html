@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amazefront</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin:0; width:100%; height:100%; background:#0d121c; overflow:hidden; }
+    #stage { position:fixed; inset:0; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; display:block; outline:none; background:#0d121c; }
+    #loading { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; color:#dbe2ee; font:15px system-ui, sans-serif; }
+    #track { width:min(420px,70%); height:10px; background:#2a3448; }
+    #bar { width:0; height:100%; background:#e39a3b; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="unity-canvas" tabindex="0"></canvas>
+  <div id="loading">
+    <div id="status" role="status">Loading</div>
+    <div id="track"><div id="bar"></div></div>
+  </div>
+</div>
+<script>
+  (function () {
+    // No click gate: the download starts with the page. ?perf=1 prints PERF lines to the console (timing only).
+    var query = new URLSearchParams(location.search);
+    var perf = query.get("perf") === "1";
+    // Canvas pixels per CSS pixel: 1 by default (a 1.25 or 2 pixel ratio costs 1.5 to 4 times the fill rate on
+    // integrated graphics). ?dpr=0.5 and similar values are for finding out whether the frame rate is fill-bound.
+    var dpr = parseFloat(query.get("dpr"));
+    if (!(dpr > 0 && dpr <= 4)) dpr = 1;
+    var canvas = document.getElementById("unity-canvas");
+    var loading = document.getElementById("loading");
+    var status = document.getElementById("status");
+
+    function fail(message) {
+      loading.hidden = false;
+      status.textContent = "The game could not start: " + message;
+    }
+
+    if (!document.createElement("canvas").getContext("webgl2")) {
+      fail("this browser or graphics card does not provide WebGL 2.");
+      return;
+    }
+    canvas.addEventListener("wheel", function (e) { e.preventDefault(); }, { passive: false });
+    canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    canvas.addEventListener("mousedown", function (e) { if (e.button === 1) e.preventDefault(); canvas.focus(); });
+
+    var script = document.createElement("script");
+    script.src = "Build/{{{ LOADER_FILENAME }}}";
+    script.onerror = function () { fail("the loader could not be downloaded."); };
+    script.onload = function () {
+      createUnityInstance(canvas, {
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        devicePixelRatio: dpr,
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: "Amazefront",
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        showBanner: function (message, type) { if (type === "error") fail(message); else console.warn(message); }
+      }, function (progress) {
+        document.getElementById("bar").style.width = Math.round(progress * 100) + "%";
+        status.textContent = "Loading " + Math.round(progress * 100) + "%";
+      }).then(function () {
+        loading.hidden = true;
+        canvas.focus();
+        if (perf) {
+          // performance.now() counts from the start of the page navigation
+          requestAnimationFrame(function () {
+            var bytes = 0;
+            performance.getEntriesByType("resource").forEach(function (r) { bytes += r.encodedBodySize || 0; });
+            console.log("PERF page-start-to-first-frame-ms=" + Math.round(performance.now()) + " downloaded-bytes=" + bytes);
+          });
+        }
+      }).catch(function (error) { fail(String(error)); });
+    };
+    document.body.appendChild(script);
+  })();
+</script>
+</body>
+</html>

@@ -82,7 +82,7 @@ public static class WebGLBuilder
     }
 
     /// <summary>Name and version shared by every player this project builds.</summary>
-    internal const string ProductName = "Outpost";
+    internal const string ProductName = "Amazefront";
     internal const string Version = "1.0.0";
 
     internal static void Identity()

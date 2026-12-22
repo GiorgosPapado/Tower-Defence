@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a70095188de92554f85ec59d8f3b449f, type: 3}
+  m_Name: Wave4
+  m_EditorClassIdentifier: TowerDefence.Runtime::WaveDefinition
+  groups:
+  - enemyPrefab: {fileID: 3960511780871586552, guid: 76ef88606cbeb2943b40f3e8a6970a4d, type: 3}
+    count: 3
+    spawnInterval: 1.6
+    delayBefore: 0

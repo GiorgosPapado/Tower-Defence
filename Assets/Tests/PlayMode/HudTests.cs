@@ -77,6 +77,27 @@ public class HudTests
     }
 
     [Test]
+    public void A_Throwing_Listener_Does_Not_Silence_The_Ones_After_It()
+    {
+        int heard = 0;
+        System.Action<int> broken = _ => throw new System.InvalidOperationException("broken effect");
+        System.Action<int> next = money => heard = money;
+        GameEvents.MoneyChanged += broken;
+        GameEvents.MoneyChanged += next;
+        try
+        {
+            LogAssert.Expect(LogType.Exception, "InvalidOperationException: broken effect");
+            GameEvents.RaiseMoneyChanged(7);
+            Assert.AreEqual(7, heard);
+        }
+        finally
+        {
+            GameEvents.MoneyChanged -= broken;
+            GameEvents.MoneyChanged -= next;
+        }
+    }
+
+    [Test]
     public void A_Throwing_Listener_Does_Not_Reach_Gameplay()
     {
         System.Action<int> broken = _ => throw new System.InvalidOperationException("broken effect");

@@ -33,7 +33,7 @@ public static class ArtMap
     }
 
     public static void Dress(Transform map, Renderer ground, List<Vector3> pathCells, Node[] nodes, Vector3 spawn,
-        Vector3 exit, float cell)
+        Vector3 exit, float cell, Vector3[] moreSpawns = null)
     {
         random = new System.Random(Seed);
         ground.transform.localScale = new Vector3(150f, 0.1f, 120f);
@@ -41,7 +41,7 @@ public static class ArtMap
 
         var road = new GameObject("RoadDetail").transform;
         road.SetParent(map, false);
-        DressRoad(map, road, pathCells, spawn, exit, cell);
+        DressRoad(map, road, pathCells, spawn, exit, cell, moreSpawns);
         DressNodes(map, nodes);
 
         var decor = new GameObject("Decor").transform;
@@ -50,6 +50,8 @@ public static class ArtMap
         DressRing(decor);
         DressGate(decor, spawn, "Spawn", new Color(2.8f, 0.2f, 0.1f));
         DressGate(decor, exit, "Exit", new Color(0.1f, 1.6f, 2.6f));
+        if (moreSpawns != null)
+            foreach (Vector3 other in moreSpawns) DressGate(decor, other, "Spawn", new Color(2.8f, 0.2f, 0.1f));
         DressProps(decor);
         foreach (Transform t in decor.GetComponentsInChildren<Transform>())
             GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic);
@@ -65,7 +67,8 @@ public static class ArtMap
 
     // ---------- road ----------
 
-    static void DressRoad(Transform map, Transform parent, List<Vector3> cells, Vector3 spawn, Vector3 exit, float cell)
+    static void DressRoad(Transform map, Transform parent, List<Vector3> cells, Vector3 spawn, Vector3 exit, float cell,
+        Vector3[] moreSpawns)
     {
         Material bed = Road(), kerb = Kerb();
         Mesh cube = ArtLibrary.Cube();
@@ -73,6 +76,9 @@ public static class ArtMap
         // The road runs on past the play area, so it does not start and stop in mid air.
         for (int i = 0; i < 9; i++) all.Add(new Vector3(spawn.x - i * cell, 0f, spawn.z));
         for (int i = 1; i < 9; i++) all.Add(new Vector3(exit.x + i * cell, 0f, exit.z));
+        if (moreSpawns != null)
+            foreach (Vector3 other in moreSpawns)
+                for (int i = 0; i < 9; i++) all.Add(new Vector3(other.x - i * cell, 0f, other.z));
         foreach (Transform t in map)
             if (t.name == "Road") t.GetComponent<Renderer>().sharedMaterial = bed;
 

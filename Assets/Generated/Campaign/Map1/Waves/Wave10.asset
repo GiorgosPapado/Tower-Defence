@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a70095188de92554f85ec59d8f3b449f, type: 3}
+  m_Name: Wave10
+  m_EditorClassIdentifier: TowerDefence.Runtime::WaveDefinition
+  groups:
+  - enemyPrefab: {fileID: 5617460697105188801, guid: c9544540418ee1a48aadcea50ff96303, type: 3}
+    count: 10
+    spawnInterval: 0.3
+    delayBefore: 0
+  - enemyPrefab: {fileID: 3960511780871586552, guid: 76ef88606cbeb2943b40f3e8a6970a4d, type: 3}
+    count: 3
+    spawnInterval: 1
+    delayBefore: 1
+  - enemyPrefab: {fileID: 6713210492987927504, guid: b01bb7a4c97defa42970cf782f3313c7, type: 3}
+    count: 1
+    spawnInterval: 1
+    delayBefore: 3
