@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -12,6 +13,30 @@ public class CampaignExplore
 {
     [TearDown]
     public void Restore() { CampaignHarness.Restore(); }
+
+    [UnityTest, Explicit("Tuning aid")]
+    public IEnumerator Explore_Upgrade_Comparison()
+    {
+        Order[] open = { S(2), S(8), S(9), L(3), M(5) };
+        var lists = new (string, Order[])[]
+        {
+            ("m1", open.Concat(new[] { G(3), L(6), G(3), L(10), G(6), G(10), G(5) }).ToArray()),
+            ("m2", open.Concat(new[] { L(6), G(3), L(10), G(3), G(6), G(10) }).ToArray()),
+            ("m3", open.Concat(new[] { L(6), L(10), G(3), G(6), G(10), G(3) }).ToArray()),
+            ("m4", open.Concat(new[] { G(5), L(6), G(3), G(5), L(10), G(3) }).ToArray()),
+            ("m5", open.Concat(new[] { L(6), G(6), G(3), L(10), G(10), G(3), G(6) }).ToArray()),
+            ("m6", open.Concat(new[] { L(6), G(3), G(6), M(12), G(3), G(6), L(10) }).ToArray()),
+            ("m7", open.Concat(new[] { L(6), L(10), M(12), G(3), G(6), G(10) }).ToArray()),
+        };
+        foreach (int budget in new[] { 1500, 2000 })
+            foreach (var b in lists)
+                foreach (int seed in new[] { 1 })
+                {
+                    Outcome o = null;
+                    yield return Play("Map1", seed, b.Item2, new Options { budget = budget }, r => o = r);
+                    Debug.Log("EXPLORE budget=" + budget + " " + b.Item1 + " seed=" + seed + " " + o);
+                }
+    }
 
     [UnityTest, Explicit("Tuning aid")]
     public IEnumerator Explore_Builds()

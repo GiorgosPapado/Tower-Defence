@@ -114,6 +114,36 @@ public class CampaignBalanceTests
     [UnityTest]
     public IEnumerator Runner_Dies_To_Lasers_Alone() { yield return Counter("Runner", new[] { L(2), L(3) }, 500); }
 
+    // --- Phase 2b: the same spending cap (2000) put into more towers, into upgrades, or into both ---
+
+    private static readonly Order[] Opener = { S(2), S(8), S(9), L(3), M(5) };   // 750, the same first five towers in every case
+
+    public static Order[] TowersOnly() { return Opener.Concat(new[] { L(6), L(10), M(12), M(13), L(1), S(1), S(0) }).ToArray(); }
+    public static Order[] UpgradesOnly() { return Opener.Concat(new[] { G(3), G(3), G(5), G(5), G(2), G(2), G(8), G(8), G(9), G(9) }).ToArray(); }
+    public static Order[] BuildAndUpgrade() { return Opener.Concat(new[] { L(6), L(10), G(3), G(6), G(10), G(3) }).ToArray(); }
+
+    [UnityTest]
+    public IEnumerator Build_Plus_Upgrade_Beats_More_Towers_Alone_And_Upgrades_Alone_On_Every_Seed()
+    {
+        var cap = new Options { budget = 2000 };
+        foreach (int seed in Seeds)
+        {
+            Outcome towers = null, upgrades = null, both = null;
+            yield return Run("cap2000-towers", TowersOnly(), cap, seed, r => towers = r);
+            yield return Run("cap2000-upgrades", UpgradesOnly(), cap, seed, r => upgrades = r);
+            yield return Run("cap2000-both", BuildAndUpgrade(), cap, seed, r => both = r);
+            Assert.AreEqual(0, towers.upgrades, "towers-only must not upgrade");
+            Assert.Greater(upgrades.upgrades, 0);
+            Assert.Greater(both.upgrades, 0);
+            Assert.Greater(both.built[0] + both.built[1] + both.built[2], upgrades.built[0] + upgrades.built[1] + upgrades.built[2],
+                "the mix must also build more towers than upgrades-only");
+            Assert.LessOrEqual(both.spent, 2000);
+            Assert.IsTrue(both.win, "mixed must win (seed " + seed + "): " + both);
+            Assert.Greater(both.lives, towers.lives, "build + upgrade must beat towers alone (seed " + seed + "): " + both + " vs " + towers);
+            Assert.Greater(both.lives, upgrades.lives, "build + upgrade must beat upgrades alone (seed " + seed + "): " + both + " vs " + upgrades);
+        }
+    }
+
     [UnityTest]
     public IEnumerator Plated_Wave_Is_Not_Killable_By_Standards_Alone()
     {

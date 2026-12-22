@@ -26,3 +26,28 @@ These pin the current tuning, not "correct" balance.
 | 8 Standards vs the first Plated wave | 1 | 3 leaks (armour 40 blunts them) |
 
 Pad letters: S Standard, M Missile, L Laser; the number is the pad index in the definition.
+
+## Phase 2b: upgrades, sell, targeting, early-call bonus
+
+No retuning: Map1's numbers are unchanged and the 2a tests above still pass (spam loses, mixed wins, counters work).
+Upgrades only add options; the 2a builds never upgrade.
+
+Numbers (`TurretUpgrades`, `WaveCallBonus`):
+- Upgrade price: level 2 costs 60% of the turret price, level 3 costs 90%
+  (Standard 60 / 90, Missile 120 / 180, Laser 150 / 225). Level 2 / 3: damage x1.5 / x2.2, range x1.1 / x1.2, fire rate x1.1 / x1.25 (bullet turrets).
+- Sell: 70% of all money spent on that pad's turret, rounded down (a level 3 Standard: 250 spent, 175 back).
+- Targeting: Closest (default), First, Strongest; read at the turret's next retarget (every 0.5 s).
+- Early call: up to $15, `floor(15 * time left / break)`, paid once per wave, $0 once the countdown has ended or a wave is spawning.
+
+Fixed-seed comparison (`CampaignBalanceTests.Build_Plus_Upgrade_Beats_...`, seeds 1-3, spending capped at 2000, same first five towers S2 S8 S9 L3 M5 = 750):
+
+| Strategy (after the opener) | Spent | Result (lives left, all seeds) |
+|---|---|---|
+| More towers only: L6 L10 M12 M13 L1 S1 S0 | 1900 | wins, 3 |
+| Upgrades only: L3 x2, M5 x2, S2 x2, S8 x2, S9 x2 (10 upgrades) | 1875 | wins, 5 |
+| Build + upgrade: L6 L10, then L3 x2, L6, L10 upgrades | 1925 | wins, 6 |
+
+Finding, stated plainly: at lower caps (1250-1500) upgrades alone already match or beat the mixes tried
+(5 lives), so the mix wins only at the higher cap, where upgrades-only runs out of useful upgrades.
+Upgrades are the stronger lever per dollar on Map1; if playtest 1 shows the map is too easy once players upgrade,
+raise the upgrade prices or lower the level 3 factors in `TurretUpgrades`.

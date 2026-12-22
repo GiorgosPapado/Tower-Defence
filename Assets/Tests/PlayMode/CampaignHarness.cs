@@ -44,7 +44,11 @@ public static class CampaignHarness
         public Func<WaveSpawner, WaveDefinition[]> waves;
         /// <summary>Overrides the start money when above zero.</summary>
         public int money;
+        /// <summary>Above zero: total spending is capped; an order that would pass the cap (or whose pad stayed empty) is skipped.</summary>
+        public int budget;
     }
+
+    private static int budgetCap;
 
     public static Order S(int pad, int after = 0) { return new Order { kind = 'S', pad = pad, afterWave = after }; }
     public static Order M(int pad, int after = 0) { return new Order { kind = 'M', pad = pad, afterWave = after }; }
@@ -85,6 +89,7 @@ public static class CampaignHarness
                 .ToDictionary(n => n.name);
             LockedPad[] rubble = UnityEngine.Object.FindObjectsByType<LockedPad>(FindObjectsSortMode.None);
 
+            budgetCap = options.budget;
             Time.timeScale = SimClock.DefaultTimeScale;
             int next = 0;
             while (!GameManager.gameEnded && outcome.seconds < options.cap)
@@ -104,6 +109,7 @@ public static class CampaignHarness
             GameEvents.EnemyLeaked -= onLeak;
             GameEvents.EnemyKilled -= onKill;
             GameEvents.WaveStarted -= onWave;
+            budgetCap = 0;
             SimClock.End();
             Difficulty.Reset();
         }
@@ -119,6 +125,7 @@ public static class CampaignHarness
         if (o.kind == 'G')   // upgrade the turret on the pad one level
         {
             int cost = TurretUpgrades.Current.NextCost(node);
+            if (budgetCap > 0 && (cost == 0 || outcome.spent + cost > budgetCap)) return true;   // over budget or nothing to upgrade
             if (cost == 0 || !TurretUpgrades.Current.TryUpgrade(node)) return false;
             outcome.spent += cost;
             outcome.upgrades++;
@@ -128,11 +135,13 @@ public static class CampaignHarness
         {
             LockedPad lp = rubble.First(r => r.node == node);
             int price = lp.price;
+            if (budgetCap > 0 && outcome.spent + price > budgetCap) return true;
             if (!lp.TryUnlock()) return false;
             outcome.spent += price;
             return true;
         }
         TurretBlueprint bp = o.kind == 'S' ? shop.standardTurret : o.kind == 'M' ? shop.missileLauncher : shop.LaserLauncher;
+        if (budgetCap > 0 && outcome.spent + bp.cost > budgetCap) return true;
         if (PlayerStats.Money < bp.cost || node.turret != null) return false;
         BuildManager.instance.SelectTurretToBuild(bp);
         BuildManager.instance.BuildTurretOn(node);
