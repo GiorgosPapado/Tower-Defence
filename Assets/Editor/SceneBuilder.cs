@@ -191,7 +191,8 @@ public static class SceneBuilder
 
         Vector2Int[] first = def.routes[0].corners;
         ArtMap.Dress(map, ground.GetComponent<Renderer>(), pathCells.Select(c => CellPos(c, 0f)).ToList(),
-            nodes.GetComponentsInChildren<Node>(), spawn.position, CellPos(first[first.Length - 1], 0f), Cell);
+            nodes.GetComponentsInChildren<Node>(), spawn.position, CellPos(first[first.Length - 1], 0f), Cell,
+            def.routes.Length > 1 ? def.routes.Skip(1).Select(r => CellPos(r.corners[0], 0.6f) + Vector3.left * Cell).ToArray() : null);
 
         // game master
         var gm = new GameObject("GameMaster");
@@ -239,7 +240,7 @@ public static class SceneBuilder
         // the builder AI reads the one static classic path: campaign scenes get none
         BuilderController builderAi = def.isCampaign ? null : gm.AddComponent<BuilderController>();
         UiBuilder.Build(shop, paused, manager, spawner, builderAi, kit.ghostOk, kit.ghostNo, kit.ringMat);
-        if (def.isCampaign) UiBuilder.CampaignPanels(upgrades, callBonus);
+        if (def.isCampaign) UiBuilder.CampaignPanels(upgrades, callBonus, def, spawner);
         AudioForge.Place();
 
         EditorSceneManager.SaveScene(scene, def.scene);

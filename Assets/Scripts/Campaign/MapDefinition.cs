@@ -38,6 +38,8 @@ public sealed class MapDefinition
         public string enemy;
         public int count;
         public float interval, delay;
+        /// <summary>Route this group enters by; null or "alternate" splits it round robin by spawn index.</summary>
+        public string route;
     }
 
     /// <summary>Grid and cell size shared by every generated map (the camera and the art are fitted to them).</summary>
@@ -70,6 +72,13 @@ public sealed class MapDefinition
     static GroupSpec G(string enemy, int count, float interval, float delay = 0f)
     {
         return new GroupSpec { enemy = enemy, count = count, interval = interval, delay = delay };
+    }
+
+    static GroupSpec On(string route, string enemy, int count, float interval, float delay = 0f)
+    {
+        GroupSpec g = G(enemy, count, interval, delay);
+        g.route = route;
+        return g;
     }
 
     static GroupSpec[] W(params GroupSpec[] groups) { return groups; }
@@ -161,7 +170,48 @@ public sealed class MapDefinition
         },
     };
 
-    public static readonly MapDefinition[] All = { Classic, Map1 };
+    // ---------------- campaign map 2: two spawns merging into one road ----------------
+    // Both roads start at the left edge, meet at cell (7,4) and leave to the right. Every wave group names its spawn.
+    // Tuned with Map2BalanceTests (numbers recorded in docs/evaluation/campaign-map2.md).
+
+    public static readonly MapDefinition Map2 = new MapDefinition
+    {
+        id = "map2",
+        scene = "Assets/Scenes/Map2.unity",
+        assetFolder = "Assets/Generated/Campaign/Map2",
+        isCampaign = true,
+        routes = new[]
+        {
+            new RouteSpec { name = "south", corners = Cells(0, 1, 7, 1, 7, 4, 11, 4) },
+            new RouteSpec { name = "north", corners = Cells(0, 7, 7, 7, 7, 4, 11, 4) },
+        },
+        pads = new[]
+        {
+            P(1, 2), P(3, 0), P(5, 2),              // 0-2: south arm only
+            P(1, 6), P(3, 8), P(5, 6),              // 3-5: north arm only
+            P(6, 3, 80), P(6, 5, 80),               // 6-7: by the merge, under rubble
+            P(9, 3), P(9, 5),                       // 8-9: the shared road
+        },
+        startMoney = 450,
+        startLives = 10,
+        breakSeconds = 5f,
+        enemies = Map1.enemies,
+        waves = new[]
+        {
+            W(On("south", "Grunt", 4, 0.9f)),
+            W(On("north", "Swarm", 6, 0.3f)),
+            W(On("south", "Grunt", 5, 0.7f), On("north", "Runner", 2, 0.8f, 1f)),
+            W(On("north", "Plated", 2, 1.8f)),
+            W(On("south", "Swarm", 9, 0.3f), On("north", "Plated", 1, 1.5f, 1f)),
+            W(On("north", "Runner", 4, 0.6f), On("south", "Grunt", 5, 0.6f, 1f)),
+            W(On("south", "Tank", 1, 2f), On("north", "Plated", 2, 1.5f, 1f)),
+            W(On("north", "Swarm", 14, 0.3f), On("south", "Grunt", 6, 0.5f, 1f)),
+            W(On("north", "Tank", 2, 1.8f), On("south", "Plated", 3, 1.2f, 1f), On("north", "Runner", 4, 0.5f, 1f)),
+            W(On("south", "Swarm", 10, 0.3f), On("north", "Plated", 2, 1.2f, 1f), On("south", "Boss", 1, 1f, 3f)),
+        },
+    };
+
+    public static readonly MapDefinition[] All = { Classic, Map1, Map2 };
 
     public static MapDefinition ById(string id) { return All.First(m => m.id == id); }
 

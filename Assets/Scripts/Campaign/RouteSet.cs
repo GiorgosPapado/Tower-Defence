@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -42,6 +43,23 @@ public class RouteSet : MonoBehaviour
     public static RouteSet Current { get; private set; }
 
     private int claimed;
+    // route name per enemy of the current wave, in the order the spawner creates them; null entries alternate
+    private readonly Queue<string> authored = new Queue<string>();
+
+    private void OnEnable() { GameEvents.WaveStarted += Plan; }
+    private void OnDisable() { GameEvents.WaveStarted -= Plan; }
+
+    /// <summary>The spawner raises WaveStarted before its first enemy: line up the authored route of every enemy.</summary>
+    private void Plan(int wave)
+    {
+        authored.Clear();
+        CampaignRules rules = CampaignRules.Current;
+        if (rules == null) return;
+        MapDefinition def = rules.Definition;
+        if (wave < 1 || wave > def.waves.Length) return;
+        foreach (MapDefinition.GroupSpec g in def.waves[wave - 1])
+            for (int i = 0; i < g.count; i++) authored.Enqueue(g.route);
+    }
 
     private void Awake()
     {
@@ -60,12 +78,12 @@ public class RouteSet : MonoBehaviour
         return null;
     }
 
-    /// <summary>
-    /// The route of the next enemy to spawn. Phase 2a maps have one route; with several, enemies alternate by spawn index
-    /// (round robin). Authored per group routes come with the two-spawn map.
-    /// </summary>
+    /// <summary>The route of the next enemy to spawn: the one its wave group names, else round robin.</summary>
     public Route Claim()
     {
-        return routes[claimed++ % routes.Length];
+        string name = authored.Count > 0 ? authored.Dequeue() : null;
+        int turn = claimed++;
+        Route named = name == null || name == "alternate" ? null : Find(name);
+        return named ?? routes[turn % routes.Length];
     }
 }

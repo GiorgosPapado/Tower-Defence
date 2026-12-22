@@ -42,6 +42,10 @@ public class TurretUpgrades : MonoBehaviour
 
     public Track[] tracks;
 
+    /// <summary>Upgrades and sales of this run, for the tutorial and the play log.</summary>
+    public int Upgrades { get; private set; }
+    public int Sells { get; private set; }
+
     private readonly Dictionary<Node, Entry> entries = new Dictionary<Node, Entry>();
 
     public static TurretUpgrades Current { get; private set; }
@@ -123,6 +127,7 @@ public class TurretUpgrades : MonoBehaviour
         e.turret = Instantiate(e.track.levels[e.level - 1], at, Quaternion.identity);
         e.turret.GetComponent<Turret>().priority = mode;
         node.turret = e.turret;
+        Upgrades++;
         GameEvents.RaiseMoneyChanged(PlayerStats.Money);
         return true;
     }
@@ -144,6 +149,7 @@ public class TurretUpgrades : MonoBehaviour
         Destroy(e.turret);
         node.turret = null;
         entries.Remove(node);
+        Sells++;
         GameEvents.RaiseMoneyChanged(PlayerStats.Money);
         return true;
     }

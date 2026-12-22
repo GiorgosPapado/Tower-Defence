@@ -15,7 +15,7 @@ using UnityEngine;
 public static class WindowsBuilder
 {
     const string IconSource = "docs/media/closeups-v2/turrets.png";
-    const string IconAsset = "Assets/Generated/Icons/outpost-icon.png";
+    const string IconAsset = "Assets/Generated/Icons/amazefront-icon.png";
 
     public static void Build()
     {

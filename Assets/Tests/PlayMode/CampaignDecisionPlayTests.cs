@@ -30,6 +30,7 @@ public class CampaignDecisionPlayTests
         yield return null;
         yield return null;
         spawner = Object.FindFirstObjectByType<WaveSpawner>();
+        FirstWaveGate.Current.Release();   // these tests drive the spawner themselves
         spawner.enabled = spawning;
         shop = Object.FindFirstObjectByType<Shop>();
         upgrades = TurretUpgrades.Current;

@@ -12,6 +12,8 @@ public class RouteMovement : MonoBehaviour
     private RouteSet.Route route;
     private int next;
 
+    public string RouteName { get { return route != null ? route.name : ""; } }
+
     private void Awake()
     {
         enemy = GetComponent<Enemies>();

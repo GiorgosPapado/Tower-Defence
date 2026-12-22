@@ -71,7 +71,7 @@ public static class PortalBuilder
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
             report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
+                scenes = ShippedScenes(),
                 locationPathName = dir,
                 target = BuildTarget.WebGL,
                 extraScriptingDefines = perf ? new[] { "PORTAL_PERF" } : new string[0],
@@ -94,6 +94,16 @@ public static class PortalBuilder
         if (report.summary.result != BuildResult.Succeeded) { Fail(report.summary.result.ToString()); return; }
         if (!perf) WriteSizes(dir);
         else Debug.Log("PORTAL PERF BUILD OK (measurement only, never ship): " + dir);
+    }
+
+    /// <summary>
+    /// The player lands in Map1. The classic map stays out (no AI, no Training on the portal); the title stays in for
+    /// the pause and end card "Menu" buttons and hides what needs the classic scene.
+    /// </summary>
+    static string[] ShippedScenes()
+    {
+        return EditorBuildSettings.scenes.Where(s => s.enabled && s.path != MapDefinition.Classic.scene).Select(s => s.path)
+            .OrderBy(p => p == MapDefinition.Map1.scene ? 0 : 1).ToArray();
     }
 
     /// <summary>

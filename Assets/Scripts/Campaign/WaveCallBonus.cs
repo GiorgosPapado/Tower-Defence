@@ -19,6 +19,11 @@ public class WaveCallBonus : MonoBehaviour
     /// <summary>Total paid so far, for tests and the end card.</summary>
     public int TotalPaid { get; private set; }
 
+    /// <summary>Waves called while a bonus was on offer.</summary>
+    public int Calls { get; private set; }
+
+    private static bool Held { get { return FirstWaveGate.Current != null && FirstWaveGate.Current.Waiting; } }
+
     public static WaveCallBonus Current { get; private set; }
 
     private void Awake() { Current = this; }
@@ -38,7 +43,7 @@ public class WaveCallBonus : MonoBehaviour
     /// <summary>What a call would pay now (0 when this wave was called already, or a wave is spawning).</summary>
     public int Offer()
     {
-        if (spawner == null || spawner.IsSpawning || GameManager.gameEnded) return 0;
+        if (spawner == null || spawner.IsSpawning || GameManager.gameEnded || Held) return 0;
         if (spawner.WaveNumber >= spawner.TotalWaves || paidForWave == spawner.WaveNumber) return 0;
         return Bonus(spawner.Countdown, spawner.timeBetweenWaves);
     }
@@ -46,7 +51,7 @@ public class WaveCallBonus : MonoBehaviour
     /// <summary>The Next-wave button: pays the offer once for this wave, then skips the countdown.</summary>
     public void Call()
     {
-        if (spawner == null || spawner.IsSpawning || GameManager.gameEnded) return;
+        if (spawner == null || spawner.IsSpawning || GameManager.gameEnded || Held) return;
         if (spawner.WaveNumber >= spawner.TotalWaves) return;
         int bonus = Offer();
         paidForWave = spawner.WaveNumber;
@@ -54,6 +59,7 @@ public class WaveCallBonus : MonoBehaviour
         {
             PlayerStats.Money += bonus;
             TotalPaid += bonus;
+            Calls++;
             GameEvents.RaiseMoneyChanged(PlayerStats.Money);
             if (toasts != null) toasts.Show("Called early: +$" + bonus, Theme.Gold);
         }

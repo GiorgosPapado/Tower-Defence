@@ -14,7 +14,7 @@ public class TitleSceneTests
     {
         string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled)
             .Select(s => Path.GetFileNameWithoutExtension(s.path)).ToArray();
-        CollectionAssert.AreEqual(new[] { "Title", "Main", "Map1" }, scenes);
+        CollectionAssert.AreEqual(new[] { "Title", "Main", "Map1", "Map2" }, scenes);
     }
 
     [Test]
