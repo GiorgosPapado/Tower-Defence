@@ -482,7 +482,8 @@ public static class SceneBuilder
                 levels[level - 1] = MakeTurret(s.art, s.body, s.accent, bullet, TurretUpgrades.Range(s.range, level),
                     TurretUpgrades.Rate(s.rate, level), s.laser, s.laser ? (int)TurretUpgrades.Damage(s.damage, level) : 0, kit.beam, level);
             }
-            tracks.Add(new TurretUpgrades.Track { name = s.name, baseCost = s.cost, levels = levels });
+            tracks.Add(new TurretUpgrades.Track { name = s.name,
+                kind = (CampaignTurret)System.Enum.Parse(typeof(CampaignTurret), s.name), baseCost = s.cost, levels = levels });
         }
         return tracks.ToArray();
     }

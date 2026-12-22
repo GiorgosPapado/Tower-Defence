@@ -61,7 +61,7 @@ public class TurretPanel : MonoBehaviour
     {
         if (selected == null || GameManager.gameEnded) return;
         int cost = upgrades.NextCost(selected);
-        if (cost == 0) return;
+        if (cost == 0 || !upgrades.Get(selected).condition.CanAct) return;
         if (!upgrades.TryUpgrade(selected))
         {
             if (toasts != null) toasts.Show("Upgrading this turret costs $" + cost + ".", Theme.Danger);
@@ -74,6 +74,8 @@ public class TurretPanel : MonoBehaviour
     public void Sell()
     {
         if (selected == null || GameManager.gameEnded) return;
+        // while building or upgrading this button is Cancel
+        if (upgrades.TryCancel(selected)) { Refresh(); return; }
         upgrades.Sell(selected);
         selected = null;
         Refresh();
@@ -132,9 +134,15 @@ public class TurretPanel : MonoBehaviour
         body.text = Table(e.turret, e.level < TurretUpgrades.MaxLevel ? e.track.levels[e.level] : null);
 
         int cost = upgrades.NextCost(selected);
-        upgradeLabel.text = cost > 0 ? "Upgrade  $" + cost : "Fully upgraded";
-        upgradeButton.interactable = cost > 0 && PlayerStats.Money >= cost && !GameManager.gameEnded;
+        TurretCondition c = e.condition;
+        bool busy = !c.CanAct;
+        int left = Mathf.CeilToInt(c.SecondsLeft);
+        upgradeLabel.text = c.State == TurretState.Building ? "Building  " + left + " s"
+            : c.State == TurretState.Upgrading ? "Offline for " + left + " s"
+            : cost > 0 ? "Upgrade  $" + cost + "  (offline " + c.Spec.SecondsFor(e.level + 1).ToString("0.#", CultureInfo.InvariantCulture) + " s)"
+            : "Fully upgraded";
+        upgradeButton.interactable = !busy && cost > 0 && PlayerStats.Money >= cost && !GameManager.gameEnded;
         targetLabel.text = "Target: " + TurretUpgrades.ModeName(e.turret.GetComponent<Turret>().priority);
-        sellLabel.text = "Sell  +$" + TurretUpgrades.SellValue(e.spent);
+        sellLabel.text = busy ? "Cancel  +$" + c.CancelValue : "Sell  +$" + c.SellValue;
     }
 }

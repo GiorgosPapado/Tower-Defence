@@ -103,8 +103,28 @@ public static class UiBuilder
         inspector.infoPanel = null;
         inspector.infoTitle = null;
         inspector.infoBody = null;
+        upgrades.ringTemplate = RingTemplate(ui);
         Slice(ui, def, spawner, upgrades, bonus);
         Finish(ui.gameObject);
+    }
+
+    // hidden template of the build/upgrade timer; Construction copies it over a busy turret
+    static ProgressRing RingTemplate(Transform ui)
+    {
+        Sprite ring = UiSprites.Ring();
+        Image track = Picture(ui, "ProgressRing", ring, Theme.Panel, Vector2.zero, Vector2.zero, new Vector2(64f, 64f));
+        track.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        Image done = Picture(track.transform, "Fill", ring, Theme.Gold, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
+        done.type = Image.Type.Filled;
+        done.fillMethod = Image.FillMethod.Radial360;
+        done.fillOrigin = (int)Image.Origin360.Top;
+        var item = track.gameObject.AddComponent<ProgressRing>();
+        item.fill = done;
+        item.label = Label(track.transform, "Seconds", "", 18, Theme.Text, new Vector2(0.5f, 0.5f), Vector2.zero,
+            new Vector2(64f, 32f), TextAlignmentOptions.Center);
+        track.transform.SetSiblingIndex(0);   // under every panel
+        track.gameObject.SetActive(false);
+        return item;
     }
 
     // first wave waits, spawn preview, tutorial, stars with "Next map", play log

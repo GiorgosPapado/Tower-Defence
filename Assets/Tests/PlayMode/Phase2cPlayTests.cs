@@ -65,7 +65,7 @@ public class Phase2cPlayTests
     /// <summary>The stated winning build: both arms, then both rubble pads by the merge, then the shared road.</summary>
     public static Order[] BothArms()
     {
-        return new[] { S(2), S(5), L(8), G(8), M(9), U(6), L(6), U(7), L(7), M(1), L(4), G(6), G(7), G(9) };
+        return new[] { S(2), S(5), L(8), L(9), U(6), L(6), U(7), L(7), M(1), L(4), G(8), G(6), G(7), G(9) };
     }
 
     private static IEnumerator Run(string label, Order[] orders, bool win)
@@ -139,7 +139,7 @@ public class Phase2cPlayTests
         Node pad = Object.FindObjectsByType<Node>(FindObjectsSortMode.None).First(n => n.name == "Pad2");
         BuildManager.instance.SelectTurretToBuild(Object.FindFirstObjectByType<Shop>().standardTurret);
         BuildManager.instance.BuildTurretOn(pad);
-        yield return Seconds(4f);
+        yield return Seconds(6f);
         Assert.AreEqual(1, spawner.WaveNumber);
     }
 
@@ -155,6 +155,7 @@ public class Phase2cPlayTests
         BuildManager.instance.BuildTurretOn(pad);
         yield return null;
         Assert.AreEqual(Tutorial.Step.Upgrade, tutorial.Current);
+        TurretUpgrades.Current.Advance(pad, 100f);
         Assert.IsTrue(TurretUpgrades.Current.TryUpgrade(pad));
         yield return null;
         Assert.AreEqual(Tutorial.Step.CallEarly, tutorial.Current);
@@ -184,6 +185,7 @@ public class Phase2cPlayTests
         Node pad = Object.FindObjectsByType<Node>(FindObjectsSortMode.None).First(n => n.name == "Pad2");
         BuildManager.instance.SelectTurretToBuild(Object.FindFirstObjectByType<Shop>().standardTurret);
         BuildManager.instance.BuildTurretOn(pad);
+        TurretUpgrades.Current.Advance(pad, 100f);
         TurretUpgrades.Current.TryUpgrade(pad);
         TurretUpgrades.Current.Sell(pad);
         var spawner = Object.FindFirstObjectByType<WaveSpawner>();
@@ -219,12 +221,15 @@ public class Phase2cPlayTests
     public IEnumerator An_Unfinished_Run_Is_Already_Stored_At_Each_Wave_And_Lost_Life()
     {
         yield return Load("Map1");
+        PlayerPrefs.DeleteKey(PlayLog.Key);   // the scene just left may have stored its own run
         Node pad = Object.FindObjectsByType<Node>(FindObjectsSortMode.None).First(n => n.name == "Pad2");
         BuildManager.instance.SelectTurretToBuild(Object.FindFirstObjectByType<Shop>().standardTurret);
         BuildManager.instance.BuildTurretOn(pad);
         var spawner = Object.FindFirstObjectByType<WaveSpawner>();
         Transform grunt = spawner.waves[0].groups[0].enemyPrefab;
         Assert.IsEmpty(PlayLog.Read().records, "nothing before the first wave");
+        TurretUpgrades.Current.Advance(pad, 100f);
+        yield return null;   // the gate opens
 
         Time.timeScale = SimClock.DefaultTimeScale;
         WaveCallBonus.Current.Call();

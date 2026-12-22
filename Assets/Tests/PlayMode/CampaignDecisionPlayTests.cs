@@ -46,6 +46,17 @@ public class CampaignDecisionPlayTests
         BuildManager.instance.SelectTurretToBuild(bp);
         BuildManager.instance.BuildTurretOn(node);
         BuildManager.instance.SelectTurretToBuild(null);
+        Finish(node);
+    }
+
+    // skips the build or upgrade time (BuildTimePlayTests covers the timing itself)
+    private void Finish(Node node) { upgrades.Advance(node, 100f); }
+
+    private bool Upgrade(Node node)
+    {
+        bool started = upgrades.TryUpgrade(node);
+        Finish(node);
+        return started;
     }
 
     [UnityTest]
@@ -57,11 +68,11 @@ public class CampaignDecisionPlayTests
         Assert.AreEqual(900, PlayerStats.Money, "build");
         Assert.AreEqual(100, upgrades.Get(pad2).spent);
 
-        Assert.IsTrue(upgrades.TryUpgrade(pad2));
+        Assert.IsTrue(Upgrade(pad2));
         Assert.AreEqual(840, PlayerStats.Money, "level 2 costs 60");
         Assert.AreEqual(2, upgrades.Get(pad2).level);
         StringAssert.StartsWith("StandardTurret_L2", pad2.turret.name);
-        Assert.IsTrue(upgrades.TryUpgrade(pad2));
+        Assert.IsTrue(Upgrade(pad2));
         Assert.AreEqual(750, PlayerStats.Money, "level 3 costs 90");
         StringAssert.StartsWith("StandardTurret_L3", pad2.turret.name);
         Assert.IsFalse(upgrades.TryUpgrade(pad2), "no level 4");
@@ -92,7 +103,7 @@ public class CampaignDecisionPlayTests
             panel.Select(pad2);
             for (int level = 1; level <= TurretUpgrades.MaxLevel; level++)
             {
-                if (level > 1) panel.Upgrade();
+                if (level > 1) { panel.Upgrade(); Finish(pad2); panel.Select(pad2); }
                 Turret turret = pad2.turret.GetComponent<Turret>();
                 string[] rows = panel.body.text.Split('\n');
                 Assert.AreEqual(turret.useLaser ? 3 : 4, rows.Length, panel.body.text);
@@ -122,7 +133,7 @@ public class CampaignDecisionPlayTests
         float Radius() { return inspector.ring.GetPosition(0).x - pad2.turret.transform.position.x; }
         float before = Radius();
 
-        Assert.IsTrue(upgrades.TryUpgrade(pad2));
+        Assert.IsTrue(Upgrade(pad2));
         yield return null;   // the old turret is gone
         inspector.Preview(null);
         Assert.IsTrue(inspector.ring.enabled);
@@ -161,7 +172,7 @@ public class CampaignDecisionPlayTests
         Assert.AreEqual(59, PlayerStats.Money);
         Assert.AreEqual(1, upgrades.Get(pad2).level);
         PlayerStats.Money = 60;
-        Assert.IsTrue(upgrades.TryUpgrade(pad2));
+        Assert.IsTrue(Upgrade(pad2));
         Assert.AreEqual(0, PlayerStats.Money, "exactly enough");
         Assert.IsFalse(upgrades.TryUpgrade(pad3), "an empty pad has nothing to upgrade");
     }
@@ -188,6 +199,7 @@ public class CampaignDecisionPlayTests
 
         panel.upgradeButton.onClick.Invoke();
         Assert.AreEqual(840, PlayerStats.Money);
+        Finish(pad2);
         yield return null;
         StringAssert.Contains("LV 2", panel.title.text);
         StringAssert.Contains("+$112", panel.sellLabel.text);   // 160 spent
@@ -217,7 +229,9 @@ public class CampaignDecisionPlayTests
         Assert.IsFalse(panel.upgradeButton.interactable);
         PlayerStats.Money = 1000;
         panel.Upgrade();
+        Finish(pad2);
         panel.Upgrade();
+        Finish(pad2);
         yield return null;
         Assert.IsFalse(panel.upgradeButton.interactable);
         StringAssert.Contains("Fully upgraded", panel.upgradeLabel.text);
@@ -274,7 +288,7 @@ public class CampaignDecisionPlayTests
 
         upgrades.SetMode(pad2, TargetPriority.First);
         PlayerStats.Money = 500;
-        Assert.IsTrue(upgrades.TryUpgrade(pad2));
+        Assert.IsTrue(Upgrade(pad2));
         Assert.AreEqual(TargetPriority.First, pad2.turret.GetComponent<Turret>().priority, "an upgrade keeps the mode");
         yield return RetargetAfterHalfSecond();
         Assert.AreSame(lead, TargetOf(pad2.turret.GetComponent<Turret>()));

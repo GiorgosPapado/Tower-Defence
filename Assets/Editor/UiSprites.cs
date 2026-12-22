@@ -54,6 +54,11 @@ public static class UiSprites
         return Save("icon_coin", 96, p => Mathf.Min(Mathf.Abs(p.magnitude - 34f) - 5f, Box(p, Vector2.zero, new Vector2(6f, 17f), 3f)), 0);
     }
 
+    public static Sprite Ring()
+    {
+        return Save("ring", 96, p => Mathf.Abs(p.magnitude - 39f) - 7f, 0);
+    }
+
     public static Sprite Pause()
     {
         return Save("icon_pause", 96, p => Min(Box(p, new Vector2(-15f, 0f), new Vector2(8f, 30f), 2f),

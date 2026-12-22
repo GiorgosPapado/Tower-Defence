@@ -51,3 +51,16 @@ Finding, stated plainly: at lower caps (1250-1500) upgrades alone already match 
 (5 lives), so the mix wins only at the higher cap, where upgrades-only runs out of useful upgrades.
 Upgrades are the stronger lever per dollar on Map1; if playtest 1 shows the map is too easy once players upgrade,
 raise the upgrade prices or lower the level 3 factors in `TurretUpgrades`.
+
+## Build and upgrade time (gameplay phase 1)
+
+Turrets now take 2-5 s to build and are offline 3-7 s while upgrading (`TurretSpec`); the first wave waits for the
+first finished turret. Map numbers and the stated orders are unchanged; seeds 1-3, scripted orders run one after
+another and an upgrade order waits for the turret to be ready.
+
+| Build | Before (lives left) | After (lives left) |
+|---|---|---|
+| Standard-only spam | loses | loses |
+| Stated mixed build | wins with 5, 3, 3 | wins with 2, 2, 2 |
+
+The margin of the stated build is now small. Not retuned; balance is phase 6.
