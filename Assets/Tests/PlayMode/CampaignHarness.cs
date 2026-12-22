@@ -25,12 +25,13 @@ public static class CampaignHarness
         public bool win, hitCap;
         public int lives, wavesReached, spent, leaks, kills, ordersDone;
         public float seconds;
+        public string trace = "";   // lives and money at the start of each wave
         public int[] built = new int[3];
         public override string ToString()
         {
             return "win=" + win + " lives=" + lives + " wave=" + wavesReached + " spent=" + spent + " leaks=" + leaks
                 + " kills=" + kills + " built=[" + string.Join(",", built) + "] orders=" + ordersDone + " t=" + seconds.ToString("F0")
-                + (hitCap ? " CAP" : "");
+                + (hitCap ? " CAP" : "") + " trace[" + trace + "]";
         }
     }
 
@@ -64,6 +65,8 @@ public static class CampaignHarness
         Action<Enemies> onLeak = e => leaks++, onKill = e => kills++;
         GameEvents.EnemyLeaked += onLeak;
         GameEvents.EnemyKilled += onKill;
+        Action<int> onWave = n => outcome.trace += " w" + n + ":" + PlayerStats.Lives + "L$" + PlayerStats.Money;
+        GameEvents.WaveStarted += onWave;
         try
         {
             Difficulty.HealthMultiplier = 1f + Difficulty.RelativeJitterFromSeed(seed, options.jitter);
@@ -98,6 +101,7 @@ public static class CampaignHarness
         {
             GameEvents.EnemyLeaked -= onLeak;
             GameEvents.EnemyKilled -= onKill;
+            GameEvents.WaveStarted -= onWave;
             SimClock.End();
             Difficulty.Reset();
         }
