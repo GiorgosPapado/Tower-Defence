@@ -14,4 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Map1.unity
     guid: e525cdef57b11ad4db18671d2abbd683
+  - enabled: 1
+    path: Assets/Scenes/Map2.unity
+    guid: 25fb4690fcd65ef4ba03cd6cfdf05986
   m_configObjects: {}
