@@ -12,12 +12,12 @@ using UnityEngine;
 /// </summary>
 public class CampaignDecisionTests
 {
-    [TestCase(100, 2, 60)]
-    [TestCase(100, 3, 90)]
-    [TestCase(200, 2, 120)]
-    [TestCase(200, 3, 180)]
-    [TestCase(250, 2, 150)]
-    [TestCase(250, 3, 225)]
+    [TestCase(100, 2, 70)]
+    [TestCase(100, 3, 120)]
+    [TestCase(200, 2, 140)]
+    [TestCase(200, 3, 240)]
+    [TestCase(250, 2, 175)]
+    [TestCase(250, 3, 300)]
     [TestCase(250, 1, 0)]
     [TestCase(250, 4, 0)]
     public void Upgrade_Prices(int baseCost, int toLevel, int expected)

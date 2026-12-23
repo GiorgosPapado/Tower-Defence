@@ -81,7 +81,7 @@ public class NewTurretPlayTests
         StringAssert.Contains("160", panel.body.text);
         StringAssert.Contains("240", panel.body.text);
         Assert.IsTrue(upgrades.TryUpgrade(pad));
-        Assert.AreEqual(4520, PlayerStats.Money, "level 2 costs 180");
+        Assert.AreEqual(4490, PlayerStats.Money, "level 2 costs 210");
         yield return GameSeconds(5.3f);
         Assert.AreEqual(2, upgrades.Get(pad).level);
         Assert.IsTrue(upgrades.TryUpgrade(pad));

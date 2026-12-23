@@ -14,28 +14,36 @@ public class CampaignExplore
     [TearDown]
     public void Restore() { CampaignHarness.Restore(); }
 
-    [UnityTest, Explicit("Tuning aid")]
+    /// <summary>
+    /// Plays the builds, health factors, seeds and spawner holds named in environment variables, under a 2000 cap:
+    /// TD_BUILDS "name:S2 S8 L3 G3;other:..." (required), TD_HEALTH "1,1.1", TD_SEEDS "1,2,3", TD_HOLDS "0,1,3".
+    /// </summary>
+    [UnityTest, Timeout(3600000), Explicit("Tuning aid")]
     public IEnumerator Explore_Upgrade_Comparison()
     {
-        Order[] open = { S(2), S(8), S(9), L(3), M(5) };
-        var lists = new (string, Order[])[]
-        {
-            ("m1", open.Concat(new[] { G(3), L(6), G(3), L(10), G(6), G(10), G(5) }).ToArray()),
-            ("m2", open.Concat(new[] { L(6), G(3), L(10), G(3), G(6), G(10) }).ToArray()),
-            ("m3", open.Concat(new[] { L(6), L(10), G(3), G(6), G(10), G(3) }).ToArray()),
-            ("m4", open.Concat(new[] { G(5), L(6), G(3), G(5), L(10), G(3) }).ToArray()),
-            ("m5", open.Concat(new[] { L(6), G(6), G(3), L(10), G(10), G(3), G(6) }).ToArray()),
-            ("m6", open.Concat(new[] { L(6), G(3), G(6), M(12), G(3), G(6), L(10) }).ToArray()),
-            ("m7", open.Concat(new[] { L(6), L(10), M(12), G(3), G(6), G(10) }).ToArray()),
-        };
-        foreach (int budget in new[] { 1500, 2000 })
-            foreach (var b in lists)
-                foreach (int seed in new[] { 1 })
-                {
-                    Outcome o = null;
-                    yield return Play("Map1", seed, b.Item2, new Options { budget = budget }, r => o = r);
-                    Debug.Log("EXPLORE budget=" + budget + " " + b.Item1 + " seed=" + seed + " " + o);
-                }
+        string builds = System.Environment.GetEnvironmentVariable("TD_BUILDS");
+        Assert.IsNotEmpty(builds, "set TD_BUILDS");
+        foreach (float health in Numbers("TD_HEALTH", "1"))
+            foreach (string build in builds.Split(';'))
+            {
+                string[] named = build.Split(':');
+                Order[] orders = named[1].Trim().Split(' ').Select(o => new Order { kind = o[0], pad = int.Parse(o.Substring(1)) }).ToArray();
+                foreach (float seed in Numbers("TD_SEEDS", "1,2,3"))
+                    foreach (float hold in Numbers("TD_HOLDS", "0"))
+                    {
+                        Outcome o = null;
+                        yield return Play("Map1", (int)seed, orders,
+                            new Options { budget = 2000, health = health, spawnHoldFrames = (int)hold }, r => o = r);
+                        Debug.Log("EXPLORE " + named[0] + " health=" + health + " seed=" + seed + " hold=" + hold + " " + o);
+                    }
+            }
+    }
+
+    private static float[] Numbers(string variable, string fallback)
+    {
+        string text = System.Environment.GetEnvironmentVariable(variable);
+        return (string.IsNullOrEmpty(text) ? fallback : text).Split(',')
+            .Select(n => float.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
     }
 
     [UnityTest, Explicit("Tuning aid")]

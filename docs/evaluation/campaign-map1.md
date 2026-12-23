@@ -32,7 +32,7 @@ Pad letters: S Standard, M Missile, L Laser; the number is the pad index in the 
 No retuning: Map1's numbers are unchanged and the 2a tests above still pass (spam loses, mixed wins, counters work).
 Upgrades only add options; the 2a builds never upgrade.
 
-Numbers (`TurretUpgrades`, `WaveCallBonus`):
+Numbers at the time (upgrade prices and level 3 factors changed in gameplay phase 6, below):
 - Upgrade price: level 2 costs 60% of the turret price, level 3 costs 90%
   (Standard 60 / 90, Missile 120 / 180, Laser 150 / 225). Level 2 / 3: damage x1.5 / x2.2, range x1.1 / x1.2, fire rate x1.1 / x1.25 (bullet turrets).
 - Sell: 70% of all money spent on that pad's turret, rounded down (a level 3 Standard: 250 spent, 175 back).
@@ -90,3 +90,60 @@ Map2 at wave 6 or 9). No map, price or enemy number changed.
 | Supply drop | 6, 6, 6 | 9, 9, 9 |
 
 The bad faces leave a small margin when all three rolls show them. A real run rerolls or meets a mix. Balance is phase 6.
+
+## Upgrade balance (gameplay phase 6, first call)
+
+Changed, for every campaign map (`TurretUpgrades`, and the level 3 prefabs built from it); level 1 and 2 stats, map
+numbers, enemies and dice are unchanged:
+
+| Value | Old | New |
+|---|---|---|
+| Level 2 / 3 price, % of turret price | 60 / 90 | 70 / 120 |
+| Standard; Missile; Laser upgrade prices | 60/90; 120/180; 150/225 | 70/120; 140/240; 175/300 |
+| Repair station; Frost; Railgun upgrade prices | 90/135; 105/158; 180/270 | 105/180; 122/210; 210/360 |
+| Level 3 damage, range, fire rate factors | 2.2, 1.2, 1.25 | 2.0, 1.15, 1.2 |
+| Level 3 shot damage: Standard; Missile; Railgun | 53; 99; 352 | 48; 90; 320 |
+| Level 3 Laser damage per second | 114 | 104 |
+
+Comparison (`CampaignBalanceTests.Build_Plus_Upgrade_Beats_Towers_Only_And_Upgrades_Only_Over_27_Runs`): seeds 1-3, the
+spawner held back 0, 1 or 3 frames, spending cap 2000, dice off, the same opener S2 S8 S9 L3 M5.
+
+- Towers only: L6 L10 M12 M13 L1 S1 S0. Upgrades only: L3 x2, M5 x2, S2 x2, S8 x2, S9 x2. Both unchanged.
+- Build + upgrade, **new order**: L3 upgrade, clear pad 4, L4, L4 upgrade, M5 x2, L6. The old order (L6 L10, then upgrades)
+  lost on all three seeds with the new numbers (hold 0, map health). About 15 mixed orders were tried to find this one.
+- **Enemy health x1.15 for all three strategies, in this test only.** Map1's own enemy health is unchanged.
+
+Lives left, x1.15 health (0 = lost), old numbers -> new numbers:
+
+| Seed, hold | Towers only | Upgrades only | Build + upgrade |
+|---|---|---|---|
+| 1, 0 | 0 -> 0 | 2 -> 1 | 2 -> 3 |
+| 1, 1 | 2 -> 2 | 4 -> 1 | 5 -> 5 |
+| 1, 3 | 0 -> 0 | 1 -> 0 | 3 -> 3 |
+| 2, 0 | 0 -> 0 | 2 -> 1 | 2 -> 3 |
+| 2, 1 | 1 -> 1 | 4 -> 2 | 5 -> 5 |
+| 2, 3 | 0 -> 0 | 1 -> 0 | 3 -> 3 |
+| 3, 0 | 0 -> 0 | 0 -> 1 | 2 -> 3 |
+| 3, 1 | 1 -> 1 | 1 -> 1 | 4 -> 4 |
+| 3, 3 | 0 -> 0 | 1 -> 0 | 3 -> 3 |
+| **Average** | 0.44 -> 0.44 | 1.78 -> 0.78 | 3.22 -> 3.56 |
+
+With the old numbers the test fails (run once): build + upgrade is 1.44 lives ahead of upgrades only, 1.5 are needed.
+That is a narrow failure. With the new numbers it is 2.78 ahead of upgrades only and 3.11 ahead of towers only.
+
+**At the map's real health the margin is not met:** the same 27 runs with the new numbers average 3.00 (towers only),
+4.78 (upgrades only) and 5.33 (build + upgrade), so there the mix is only 0.56 lives better than upgrades alone.
+
+Dice off, seeds 1-3: Standard-only spam still loses; the stated build still wins with 3, 3, 3. Neither upgrades. The
+stated build also wins with each face forced on all three rolls:
+
+| Forced face | Map1 lives left (seeds 1, 2, 3) |
+|---|---|
+| Overdrive | 3, 3, 2 |
+| Hardened | 2, 3, 2 |
+| Regeneration | 2, 5, 5 |
+| Short circuit | 4, 4, 4 |
+| Rust | 5, 5, 5 |
+| Supply drop | 6, 6, 6 |
+
+`TurretCounterTests` still pass; their builds use level 1 turrets only, so they do not test the new upgrade numbers.

@@ -36,11 +36,11 @@ public class TurretUpgrades : MonoBehaviour
     public const int MaxLevel = 3;
 
     /// <summary>Percent of the base price paid to reach level 2 and level 3.</summary>
-    private static readonly int[] UpgradePercent = { 0, 60, 90 };
+    private static readonly int[] UpgradePercent = { 0, 70, 120 };
     /// <summary>Damage and range factors by level; fire rate for bullet turrets. Level prefabs are built with these.</summary>
-    private static readonly float[] DamageFactor = { 1f, 1.5f, 2.2f };
-    private static readonly float[] RangeFactor = { 1f, 1.1f, 1.2f };
-    private static readonly float[] RateFactor = { 1f, 1.1f, 1.25f };
+    private static readonly float[] DamageFactor = { 1f, 1.5f, 2f };
+    private static readonly float[] RangeFactor = { 1f, 1.1f, 1.15f };
+    private static readonly float[] RateFactor = { 1f, 1.1f, 1.2f };
 
     public static readonly TargetPriority[] Modes = { TargetPriority.Closest, TargetPriority.First, TargetPriority.Strongest };
 

@@ -672,11 +672,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TowerDefence.Runtime::Turret
   priority: 0
-  range: 9.6
-  fireRate: 1.25
+  range: 9.2
+  fireRate: 1.2
   useLaser: 1
   lineRenderer: {fileID: 5892374458119878865}
-  damageOverTime: 114
+  damageOverTime: 104
   slowPct: 0.5
   enemyTag: Enemy
   partToRotate: {fileID: 696852775459585905}

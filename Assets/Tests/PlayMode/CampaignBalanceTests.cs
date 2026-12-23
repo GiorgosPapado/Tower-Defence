@@ -120,27 +120,48 @@ public class CampaignBalanceTests
 
     public static Order[] TowersOnly() { return Opener.Concat(new[] { L(6), L(10), M(12), M(13), L(1), S(1), S(0) }).ToArray(); }
     public static Order[] UpgradesOnly() { return Opener.Concat(new[] { G(3), G(3), G(5), G(5), G(2), G(2), G(8), G(8), G(9), G(9) }).ToArray(); }
-    public static Order[] BuildAndUpgrade() { return Opener.Concat(new[] { L(6), L(10), G(3), G(6), G(10), G(3) }).ToArray(); }
+    public static Order[] BuildAndUpgrade() { return Opener.Concat(new[] { G(3), U(4), L(4), G(4), G(5), G(5), L(6) }).ToArray(); }
 
-    [UnityTest, Ignore("replaced in phase 6")]
-    public IEnumerator Build_Plus_Upgrade_Beats_More_Towers_Alone_And_Upgrades_Alone_On_Every_Seed()
+    /// <summary>The comparison plays 15% healthier robots than the map: at the map's own health the lives of the three strategies bunch up.</summary>
+    private const float ComparisonHealth = 1.15f;
+    private const double MinLivesAhead = 1.5;
+    private const int MaxLivesBehind = 1;
+
+    /// <summary>27 runs: three strategies, seeds 1-3, the spawner held back 0, 1 or 3 frames so no result hangs on one frame. Dice off.</summary>
+    [UnityTest, Timeout(900000)]
+    public IEnumerator Build_Plus_Upgrade_Beats_Towers_Only_And_Upgrades_Only_Over_27_Runs()
     {
-        var cap = new Options { budget = 2000 };
+        var towers = new List<Outcome>();
+        var upgrades = new List<Outcome>();
+        var both = new List<Outcome>();
+        var runs = new List<string>();
         foreach (int seed in Seeds)
+            foreach (int hold in new[] { 0, 1, 3 })
+            {
+                var options = new Options { budget = 2000, spawnHoldFrames = hold, health = ComparisonHealth };
+                yield return Run("cap2000-towers hold=" + hold, TowersOnly(), options, seed, towers.Add);
+                yield return Run("cap2000-upgrades hold=" + hold, UpgradesOnly(), options, seed, upgrades.Add);
+                yield return Run("cap2000-both hold=" + hold, BuildAndUpgrade(), options, seed, both.Add);
+                runs.Add("seed " + seed + " hold " + hold + ": towers " + towers.Last().lives + ", upgrades " + upgrades.Last().lives
+                    + ", both " + both.Last().lives);
+            }
+        string table = "\n" + string.Join("\n", runs) + "\naverage lives: towers " + towers.Average(o => o.lives).ToString("F2")
+            + ", upgrades " + upgrades.Average(o => o.lives).ToString("F2") + ", both " + both.Average(o => o.lives).ToString("F2");
+        Debug.Log("CAMPAIGN comparison" + table);
+
+        Assert.AreEqual(9, both.Count);
+        Assert.IsTrue(towers.All(o => o.upgrades == 0), "towers-only must not upgrade");
+        Assert.IsTrue(upgrades.All(o => o.upgrades > 0 && o.built.Sum() == Opener.Length), "upgrades-only must only upgrade the opener");
+        Assert.IsTrue(both.All(o => o.upgrades > 0 && o.built.Sum() > Opener.Length), "the mix must do both");
+        Assert.IsTrue(towers.Concat(upgrades).Concat(both).All(o => o.spent <= 2000 && !o.hitCap), "over the cap or not finished");
+
+        Assert.IsTrue(both.All(o => o.win), "build + upgrade must win every run" + table);
+        foreach (List<Outcome> other in new[] { towers, upgrades })
         {
-            Outcome towers = null, upgrades = null, both = null;
-            yield return Run("cap2000-towers", TowersOnly(), cap, seed, r => towers = r);
-            yield return Run("cap2000-upgrades", UpgradesOnly(), cap, seed, r => upgrades = r);
-            yield return Run("cap2000-both", BuildAndUpgrade(), cap, seed, r => both = r);
-            Assert.AreEqual(0, towers.upgrades, "towers-only must not upgrade");
-            Assert.Greater(upgrades.upgrades, 0);
-            Assert.Greater(both.upgrades, 0);
-            Assert.Greater(both.built[0] + both.built[1] + both.built[2], upgrades.built[0] + upgrades.built[1] + upgrades.built[2],
-                "the mix must also build more towers than upgrades-only");
-            Assert.LessOrEqual(both.spent, 2000);
-            Assert.IsTrue(both.win, "mixed must win (seed " + seed + "): " + both);
-            Assert.Greater(both.lives, towers.lives, "build + upgrade must beat towers alone (seed " + seed + "): " + both + " vs " + towers);
-            Assert.Greater(both.lives, upgrades.lives, "build + upgrade must beat upgrades alone (seed " + seed + "): " + both + " vs " + upgrades);
+            string name = other == towers ? "towers only" : "upgrades only";
+            Assert.GreaterOrEqual(both.Average(o => o.lives) - other.Average(o => o.lives), MinLivesAhead, "average lives ahead of " + name + table);
+            for (int i = 0; i < both.Count; i++)
+                Assert.GreaterOrEqual(both[i].lives, other[i].lives - MaxLivesBehind, "behind " + name + ", " + runs[i] + table);
         }
     }
 

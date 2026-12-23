@@ -196,7 +196,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40a0f7b87b7ba0b49944401356331648, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TowerDefence.Runtime::Bullet
-  damage: 352
+  damage: 320
   explosionRadius: 0
   impactEffect: {fileID: 2132697437044437937, guid: 22a44270994d8ea4db41652cbdbb9c7e, type: 3}
 --- !u!114 &8877050579184729500

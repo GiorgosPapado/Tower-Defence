@@ -518,8 +518,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TowerDefence.Runtime::Turret
   priority: 0
-  range: 16.800001
-  fireRate: 0.4166667
+  range: 16.1
+  fireRate: 0.40000004
   useLaser: 0
   lineRenderer: {fileID: 0}
   damageOverTime: 150

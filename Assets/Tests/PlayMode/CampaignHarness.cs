@@ -55,6 +55,10 @@ public static class CampaignHarness
         public DiceFace? face;
         /// <summary>Offers all six turrets, whatever the map lists.</summary>
         public bool allTurrets;
+        /// <summary>Holds the spawner back this many frames once the first turret is finished, so a result is not tied to one exact frame.</summary>
+        public int spawnHoldFrames;
+        /// <summary>Multiplies every enemy's health, on top of the seed's jitter.</summary>
+        public float health = 1f;
     }
 
     /// <summary>Order letters in CampaignTurret order.</summary>
@@ -91,7 +95,7 @@ public static class CampaignHarness
         GameEvents.WaveStarted += onWave;
         try
         {
-            Difficulty.HealthMultiplier = 1f + Difficulty.RelativeJitterFromSeed(seed, options.jitter);
+            Difficulty.HealthMultiplier = (1f + Difficulty.RelativeJitterFromSeed(seed, options.jitter)) * options.health;
             DicePanel.Off = options.diceSeed == null && options.face == null;
             DicePanel.FixedSeed = options.diceSeed;
             DicePanel.ForcedFace = options.face;
@@ -112,9 +116,11 @@ public static class CampaignHarness
             budgetCap = options.budget;
             Time.timeScale = SimClock.DefaultTimeScale;
             int next = 0;
+            int hold = options.spawnHoldFrames;
             while (!GameManager.gameEnded && outcome.seconds < options.cap)
             {
                 while (next < orders.Count && Run(orders[next], spawner, shop, pads, rubble, outcome)) next++;
+                if (hold >= 0 && (FirstWaveGate.Current == null || !FirstWaveGate.Current.Waiting)) spawner.enabled = hold-- == 0;
                 outcome.seconds += Time.deltaTime;
                 yield return null;
             }
