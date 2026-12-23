@@ -124,6 +124,7 @@ public static class CampaignHarness
         Node node = pads["Pad" + o.pad];
         if (o.kind == 'G')   // upgrade the turret on the pad one level
         {
+            if (TurretUpgrades.Current.Get(node) == null) return true;   // destroyed
             int cost = TurretUpgrades.Current.NextCost(node);
             if (budgetCap > 0 && (cost == 0 || outcome.spent + cost > budgetCap)) return true;   // over budget or nothing to upgrade
             if (cost == 0 || !TurretUpgrades.Current.TryUpgrade(node)) return false;

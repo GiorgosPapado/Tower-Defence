@@ -193,7 +193,7 @@ public class BuildTimePlayTests
         Enemies dummy = Dummy(pad.GetBuildPosition() + new Vector3(2f, 0f, 0f));
         yield return GameSeconds(1f);
         Assert.Less(dummy.health, 100000f);
-        foreach (System.Type type in new[] { typeof(Construction), typeof(ProgressRing), typeof(TurretUpgrades) })
+        foreach (System.Type type in new[] { typeof(Construction), typeof(ProgressRing), typeof(TurretHealth), typeof(TurretUpgrades) })
             Assert.AreEqual(0, Object.FindObjectsByType(type, FindObjectsInactive.Include, FindObjectsSortMode.None).Length, type.Name);
         Object.Destroy(dummy.gameObject);
     }

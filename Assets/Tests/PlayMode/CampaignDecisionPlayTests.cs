@@ -106,7 +106,7 @@ public class CampaignDecisionPlayTests
                 if (level > 1) { panel.Upgrade(); Finish(pad2); panel.Select(pad2); }
                 Turret turret = pad2.turret.GetComponent<Turret>();
                 string[] rows = panel.body.text.Split('\n');
-                Assert.AreEqual(turret.useLaser ? 3 : 4, rows.Length, panel.body.text);
+                Assert.AreEqual(turret.useLaser ? 4 : 5, rows.Length, panel.body.text);
                 string damage = turret.useLaser ? turret.damageOverTime.ToString()
                     : turret.bulletPrefab.GetComponent<Bullet>().damage.ToString();
                 StringAssert.Contains("<pos=45%>" + damage, rows[1], kind.prefab.name + " level " + level);

@@ -73,7 +73,7 @@ public static class UiBuilder
         bonus.toasts = toasts;
         bonus.label = next.GetComponentInChildren<TMP_Text>();
 
-        Transform card = Card(ui, "TurretPanel", TopRight, new Vector2(-24f, -104f), new Vector2(336f, 296f));
+        Transform card = Card(ui, "TurretPanel", TopRight, new Vector2(-24f, -104f), new Vector2(336f, 356f));
         // the logic lives on its own always-active object: the card itself is hidden until a turret is picked
         var logic = new GameObject("TurretPanelLogic", typeof(RectTransform));
         logic.transform.SetParent(ui, false);
@@ -83,16 +83,19 @@ public static class UiBuilder
         panel.root = card.gameObject;
         panel.title = Label(card, "Title", "Turret", 24, Theme.Text, TopLeft, new Vector2(20f, -14f), new Vector2(296f, 30f),
             TextAlignmentOptions.Left);
-        panel.body = Label(card, "Body", "", 16, Theme.Muted, TopLeft, new Vector2(20f, -48f), new Vector2(296f, 80f),
+        panel.body = Label(card, "Body", "", 16, Theme.Muted, TopLeft, new Vector2(20f, -48f), new Vector2(296f, 96f),
             TextAlignmentOptions.TopLeft);   // TurretPanel writes short rows, never wrapped
 
-        panel.upgradeButton = Btn(card, "Upgrade", "Upgrade", Top, new Vector2(0f, -134f), new Vector2(296f, 48f), 20, Theme.Gold);
+        panel.upgradeButton = Btn(card, "Upgrade", "Upgrade", Top, new Vector2(0f, -150f), new Vector2(296f, 46f), 20, Theme.Gold);
         panel.upgradeLabel = panel.upgradeButton.GetComponentInChildren<TMP_Text>();
         UnityEventTools.AddPersistentListener(panel.upgradeButton.onClick, new UnityAction(panel.Upgrade));
-        panel.targetButton = Btn(card, "Target", "Target", Top, new Vector2(0f, -190f), new Vector2(296f, 48f), 20, Theme.Teal);
+        panel.repairButton = Btn(card, "Repair", "Repair", Top, new Vector2(0f, -202f), new Vector2(296f, 42f), 18, Theme.Teal);
+        panel.repairLabel = panel.repairButton.GetComponentInChildren<TMP_Text>();
+        UnityEventTools.AddPersistentListener(panel.repairButton.onClick, new UnityAction(panel.Repair));
+        panel.targetButton = Btn(card, "Target", "Target", Top, new Vector2(0f, -250f), new Vector2(296f, 42f), 20, Theme.Teal);
         panel.targetLabel = panel.targetButton.GetComponentInChildren<TMP_Text>();
         UnityEventTools.AddPersistentListener(panel.targetButton.onClick, new UnityAction(panel.CycleTarget));
-        panel.sellButton = Btn(card, "Sell", "Sell", Top, new Vector2(0f, -246f), new Vector2(296f, 40f), 18, Theme.Danger);
+        panel.sellButton = Btn(card, "Sell", "Sell", Top, new Vector2(0f, -298f), new Vector2(296f, 40f), 18, Theme.Danger);
         panel.sellLabel = panel.sellButton.GetComponentInChildren<TMP_Text>();
         UnityEventTools.AddPersistentListener(panel.sellButton.onClick, new UnityAction(panel.Sell));
         card.SetSiblingIndex(ui.Find("PausePanel").GetSiblingIndex());   // under the modal cards
@@ -104,6 +107,8 @@ public static class UiBuilder
         inspector.infoTitle = null;
         inspector.infoBody = null;
         upgrades.ringTemplate = RingTemplate(ui);
+        upgrades.healthTemplate = HealthTemplate(ui);
+        upgrades.toasts = toasts;
         Slice(ui, def, spawner, upgrades, bonus);
         Finish(ui.gameObject);
     }
@@ -124,6 +129,21 @@ public static class UiBuilder
             new Vector2(64f, 32f), TextAlignmentOptions.Center);
         track.transform.SetSiblingIndex(0);   // under every panel
         track.gameObject.SetActive(false);
+        return item;
+    }
+
+    // hidden template of the health bar; Construction copies it over a damaged turret
+    static TurretHealth HealthTemplate(Transform ui)
+    {
+        Image back = Picture(ui, "TurretHealthBar", bar, Theme.Panel, Vector2.zero, Vector2.zero, new Vector2(72f, 12f));
+        back.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        Image done = Picture(back.transform, "Fill", bar, Theme.Teal, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(68f, 8f));
+        done.type = Image.Type.Filled;
+        done.fillMethod = Image.FillMethod.Horizontal;
+        var item = back.gameObject.AddComponent<TurretHealth>();
+        item.fill = done;
+        back.transform.SetSiblingIndex(0);
+        back.gameObject.SetActive(false);
         return item;
     }
 

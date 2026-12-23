@@ -64,3 +64,11 @@ another and an upgrade order waits for the turret to be ready.
 | Stated mixed build | wins with 5, 3, 3 | wins with 2, 2, 2 |
 
 The margin of the stated build is now small. Not retuned; balance is phase 6.
+
+## Turret health (gameplay phase 2)
+
+Retune: Map1 enemy health down about 7% (Grunt 110 -> 102, Swarm 35 -> 32, Runner 70 -> 65, Plated 200 -> 185,
+Tank 500 -> 460, Boss 1400 -> 1300). Start money stays 300. After build time the stated build won with only 2 lives.
+Standard-only spam still loses (seeds 1-3); the stated build now wins with 3, 3, 3.
+Raising money instead (350) would have let a player clear all rubble and still afford a turret. Map2 keeps the old
+health values. No Raider appears on Map1.

@@ -48,6 +48,9 @@ public class TurretUpgrades : MonoBehaviour
     public Track[] tracks;
     /// <summary>Hidden template for the ring over a turret that is being built or upgraded.</summary>
     public ProgressRing ringTemplate;
+    /// <summary>Hidden template for the health bar over a damaged turret.</summary>
+    public TurretHealth healthTemplate;
+    public Toasts toasts;
 
     /// <summary>Upgrades and sales of this run, for the tutorial and the play log.</summary>
     public int Upgrades { get; private set; }
@@ -201,6 +204,47 @@ public class TurretUpgrades : MonoBehaviour
         GameEvents.RaiseMoneyChanged(PlayerStats.Money);
         return true;
     }
+
+    /// <summary>Price of repairing the turret on this pad now; 0 when it cannot be repaired.</summary>
+    public int RepairCostOf(Node node)
+    {
+        Entry e = Get(node);
+        return e == null ? 0 : e.condition.RepairCost;
+    }
+
+    /// <summary>Pays for a repair, which arrives after a few seconds while the turret keeps firing. False, and nothing paid, when unhurt, unfinished, already repairing or money is short.</summary>
+    public bool TryRepair(Node node)
+    {
+        int cost = RepairCostOf(node);
+        if (cost == 0 || PlayerStats.Money < cost || !Get(node).condition.TryStartRepair()) return false;
+        PlayerStats.Money -= cost;
+        GameEvents.RaiseMoneyChanged(PlayerStats.Money);
+        return true;
+    }
+
+    /// <summary>Damages the turret on this pad. A destroyed one frees the pad and pays its salvage.</summary>
+    public TurretHit Hit(Node node, float amount)
+    {
+        Entry e = Get(node);
+        if (e == null) return new TurretHit();
+        TurretHit hit = e.condition.Damage(amount);
+        Struck(node, hit);
+        return hit;
+    }
+
+    /// <summary>Follows up a hit already applied to the condition (an attacker's shot).</summary>
+    public void Struck(Node node, TurretHit hit)
+    {
+        Entry e = Get(node);
+        if (e == null || !hit.Destroyed) return;
+        Remove(node, e);
+        PlayerStats.Money += hit.Salvage;
+        GameEvents.RaiseMoneyChanged(PlayerStats.Money);
+        if (toasts != null) toasts.Show(e.track.name + " turret destroyed. $" + hit.Salvage + " salvaged.", Theme.Danger);
+    }
+
+    /// <summary>Every recorded turret with its pad.</summary>
+    public IEnumerable<KeyValuePair<Node, Entry>> Turrets { get { return entries; } }
 
     /// <summary>Sets the targeting mode; the turret uses it at its next retarget (it re-picks every 0.5 s).</summary>
     public bool SetMode(Node node, TargetPriority mode)

@@ -148,12 +148,12 @@ public sealed class MapDefinition
         breakSeconds = 5f,
         enemies = new[]
         {
-            E("Grunt", "Grunt", 0.9f, 110f, 6.5f, 18, 0f, new Color(0.85f, 0.25f, 0.25f)),
-            E("Swarm", "Grunt", 0.6f, 35f, 6.5f, 10, 0f, new Color(0.90f, 0.55f, 0.20f)),
-            E("Runner", "Fast", 0.7f, 70f, 15f, 18, 0f, new Color(0.95f, 0.80f, 0.20f)),
-            E("Plated", "Armored", 1.2f, 200f, 4.5f, 70, 40f, new Color(0.30f, 0.45f, 0.65f)),
-            E("Tank", "Tank", 1.4f, 500f, 3.8f, 70, 0f, new Color(0.45f, 0.20f, 0.60f)),
-            E("Boss", "Boss", 2.0f, 1400f, 3.0f, 250, 28f, new Color(0.10f, 0.10f, 0.12f)),
+            E("Grunt", "Grunt", 0.9f, 102f, 6.5f, 18, 0f, new Color(0.85f, 0.25f, 0.25f)),
+            E("Swarm", "Grunt", 0.6f, 32f, 6.5f, 10, 0f, new Color(0.90f, 0.55f, 0.20f)),
+            E("Runner", "Fast", 0.7f, 65f, 15f, 18, 0f, new Color(0.95f, 0.80f, 0.20f)),
+            E("Plated", "Armored", 1.2f, 185f, 4.5f, 70, 40f, new Color(0.30f, 0.45f, 0.65f)),
+            E("Tank", "Tank", 1.4f, 460f, 3.8f, 70, 0f, new Color(0.45f, 0.20f, 0.60f)),
+            E("Boss", "Boss", 2.0f, 1300f, 3.0f, 250, 28f, new Color(0.10f, 0.10f, 0.12f)),
         },
         waves = new[]
         {
@@ -168,6 +168,17 @@ public sealed class MapDefinition
             W(G("Tank", 2, 1.8f), G("Plated", 4, 1.0f, 1f), G("Runner", 5, 0.45f, 1f)),
             W(G("Swarm", 10, 0.3f), G("Plated", 3, 1.0f, 1f), G("Boss", 1, 1f, 3f)),
         },
+    };
+
+    // the robots of Map2: Map1's before its health retune
+    static readonly EnemySpec[] Map2Enemies = new[]
+    {
+        E("Grunt", "Grunt", 0.9f, 110f, 6.5f, 18, 0f, new Color(0.85f, 0.25f, 0.25f)),
+        E("Swarm", "Grunt", 0.6f, 35f, 6.5f, 10, 0f, new Color(0.90f, 0.55f, 0.20f)),
+        E("Runner", "Fast", 0.7f, 70f, 15f, 18, 0f, new Color(0.95f, 0.80f, 0.20f)),
+        E("Plated", "Armored", 1.2f, 200f, 4.5f, 70, 40f, new Color(0.30f, 0.45f, 0.65f)),
+        E("Tank", "Tank", 1.4f, 500f, 3.8f, 70, 0f, new Color(0.45f, 0.20f, 0.60f)),
+        E("Boss", "Boss", 2.0f, 1400f, 3.0f, 250, 28f, new Color(0.10f, 0.10f, 0.12f)),
     };
 
     // ---------------- campaign map 2: two spawns merging into one road ----------------
@@ -195,7 +206,7 @@ public sealed class MapDefinition
         startMoney = 450,
         startLives = 10,
         breakSeconds = 5f,
-        enemies = Map1.enemies,
+        enemies = Map2Enemies,
         waves = new[]
         {
             W(On("south", "Grunt", 4, 0.9f)),

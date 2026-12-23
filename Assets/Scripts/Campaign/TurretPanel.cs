@@ -16,8 +16,8 @@ public class TurretPanel : MonoBehaviour
     public Toasts toasts;
     public GameObject root;
     public TMP_Text title, body;
-    public Button upgradeButton, targetButton, sellButton;
-    public TMP_Text upgradeLabel, targetLabel, sellLabel;
+    public Button upgradeButton, repairButton, targetButton, sellButton;
+    public TMP_Text upgradeLabel, repairLabel, targetLabel, sellLabel;
 
     private readonly RaycastHit[] hits = new RaycastHit[16];
     private Node selected;
@@ -68,6 +68,15 @@ public class TurretPanel : MonoBehaviour
             return;
         }
         PlayEffect();
+        Refresh();
+    }
+
+    public void Repair()
+    {
+        if (selected == null || GameManager.gameEnded) return;
+        int cost = upgrades.RepairCostOf(selected);
+        if (cost > 0 && !upgrades.TryRepair(selected) && toasts != null)
+            toasts.Show("Repairing this turret costs $" + cost + ".", Theme.Danger);
         Refresh();
     }
 
@@ -137,6 +146,12 @@ public class TurretPanel : MonoBehaviour
         TurretCondition c = e.condition;
         bool busy = !c.CanAct;
         int left = Mathf.CeilToInt(c.SecondsLeft);
+        body.text += "\nHealth<pos=45%>" + Mathf.CeilToInt(c.Health) + " / " + Mathf.CeilToInt(c.MaxHealth);
+        int repair = c.RepairCost;
+        repairLabel.text = c.IsRepairing ? "Repairing  " + Mathf.CeilToInt(c.RepairSecondsLeft) + " s"
+            : repair > 0 ? "Repair  $" + repair + "  (" + TurretRules.RepairSeconds.ToString("0.#", CultureInfo.InvariantCulture) + " s)"
+            : c.IsDamaged ? "Repair when built" : "No damage";
+        repairButton.interactable = repair > 0 && PlayerStats.Money >= repair && !GameManager.gameEnded;
         upgradeLabel.text = c.State == TurretState.Building ? "Building  " + left + " s"
             : c.State == TurretState.Upgrading ? "Offline for " + left + " s"
             : cost > 0 ? "Upgrade  $" + cost + "  (offline " + c.Spec.SecondsFor(e.level + 1).ToString("0.#", CultureInfo.InvariantCulture) + " s)"

@@ -14,10 +14,12 @@ public class Construction : MonoBehaviour
     private Node node;
     private TurretCondition condition;
     private ProgressRing ring;
+    private TurretHealth bar;
     private bool dimmed;
 
     public TurretCondition Condition { get { return condition; } }
     public ProgressRing Ring { get { return ring; } }
+    public TurretHealth Bar { get { return bar; } }
 
     public void Init(TurretUpgrades owner, Node pad, TurretCondition state)
     {
@@ -29,7 +31,30 @@ public class Construction : MonoBehaviour
 
     private void Update()
     {
-        if (upgrades != null) upgrades.Advance(node, Time.deltaTime);
+        if (upgrades == null) return;
+        upgrades.Advance(node, Time.deltaTime);
+        ShowHealth();
+    }
+
+    // the bar is there only while the turret is damaged
+    private void ShowHealth()
+    {
+        if (!condition.IsDamaged) RemoveBar();
+        else if (bar == null && upgrades.healthTemplate != null)
+        {
+            bar = Instantiate(upgrades.healthTemplate, upgrades.healthTemplate.transform.parent);
+            bar.transform.SetSiblingIndex(0);
+            bar.Follow(node.GetBuildPosition() + Vector3.up * 3f, condition);
+            bar.gameObject.SetActive(true);
+        }
+    }
+
+    private void RemoveBar()
+    {
+        if (bar == null) return;
+        bar.gameObject.SetActive(false);
+        Destroy(bar.gameObject);
+        bar = null;
     }
 
     /// <summary>Makes the turret match its state.</summary>
@@ -40,6 +65,7 @@ public class Construction : MonoBehaviour
         turret.enabled = act;
         if (!act && turret.lineRenderer != null) turret.lineRenderer.enabled = false;
         SetDimmed(!act);
+        ShowHealth();
 
         if (!act && ring == null && upgrades.ringTemplate != null)
         {
@@ -83,6 +109,10 @@ public class Construction : MonoBehaviour
         ring = null;
     }
 
-    // a sold, cancelled or upgraded turret takes its ring with it
-    private void OnDisable() { RemoveRing(); }
+    // a sold, cancelled, destroyed or upgraded turret takes its ring and bar with it
+    private void OnDisable()
+    {
+        RemoveRing();
+        RemoveBar();
+    }
 }
