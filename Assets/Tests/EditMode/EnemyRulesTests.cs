@@ -16,7 +16,7 @@ public class EnemyRulesTests
         return new SpawnState<string>("north", 2, 4.5f, 0.5f, 22.5f, "Hardened");
     }
 
-    [TestCase("Medic", "map2", 140f, 5.5f, 0f, 40)]
+    [TestCase("Medic", "map2", 140f, 5.5f, 0f, 20)]
     [TestCase("Splitter", "map3", 220f, 5f, 0f, 30)]
     [TestCase("Siege walker", "map4", 450f, 3.5f, 20f, 80)]
     public void Spec_Numbers(string name, string firstMap, float health, float speed, float armor, int reward)
@@ -41,8 +41,8 @@ public class EnemyRulesTests
     public void Heal_Rate_And_Radius()
     {
         Assert.AreEqual(4f, HealRules.Range);
-        Assert.AreEqual(8f, HealRules.PerSecond);
-        Assert.AreEqual(54f, HealRules.Heal(50f, 100f, 0.5f, Medic(4f)), 1e-4f);
+        Assert.AreEqual(12f, HealRules.PerSecond);
+        Assert.AreEqual(56f, HealRules.Heal(50f, 100f, 0.5f, Medic(4f)), 1e-4f);
         Assert.AreEqual(50f, HealRules.Heal(50f, 100f, 0.5f, Medic(4.01f)));
         Assert.AreEqual(50f, HealRules.Heal(50f, 100f, 0.5f, Medic(float.NaN)));
     }
@@ -62,10 +62,10 @@ public class EnemyRulesTests
     public void Medics_Do_Not_Stack_And_Do_Not_Heal_Themselves()
     {
         var two = new[] { new HealSource(1f), new HealSource(2f) };
-        Assert.AreEqual(58f, HealRules.Heal(50f, 100f, 1f, two), 1e-4f);
+        Assert.AreEqual(62f, HealRules.Heal(50f, 100f, 1f, two), 1e-4f);
         Assert.AreEqual(50f, HealRules.Heal(50f, 100f, 1f, Medic(0f, isSelf: true)));
         var selfAndOther = new[] { new HealSource(0f, true), new HealSource(3f) };
-        Assert.AreEqual(58f, HealRules.Heal(50f, 100f, 1f, selfAndOther), 1e-4f);
+        Assert.AreEqual(62f, HealRules.Heal(50f, 100f, 1f, selfAndOther), 1e-4f);
         Assert.AreEqual(50f, HealRules.Heal(50f, 100f, 1f, null));
     }
 

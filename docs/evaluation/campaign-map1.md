@@ -147,3 +147,9 @@ stated build also wins with each face forced on all three rolls:
 | Supply drop | 6, 6, 6 |
 
 `TurretCounterTests` still pass; their builds use level 1 turrets only, so they do not test the new upgrade numbers.
+
+### After the Overdrive change (second call)
+
+Overdrive speed +25% -> +20% on every campaign map. No Map1 number changed. With Overdrive forced, the stated build
+still wins on seeds 1-3, with 2, 2, 2 lives (was 3, 3, 2): slower robots did not give more lives here. The other five
+faces are the same as in the table above.

@@ -604,7 +604,7 @@ MonoBehaviour:
   startSpeed: 5.5
   speed: 0
   health: 140
-  value: 40
+  value: 20
   armor: 0
   distanceToGoal: 0
   HealthBar: {fileID: 4398029731357872123}

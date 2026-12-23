@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TowerDefence.Runtime::WaveDefinition
   groups:
   - enemyPrefab: {fileID: 4035279948414035001, guid: e643e8267b45cca45be341e693709f77, type: 3}
-    count: 2
+    count: 4
     spawnInterval: 1.8
     delayBefore: 0
   - enemyPrefab: {fileID: 4044159144582326557, guid: 3605966ec18c1f6479be79b0a052b171, type: 3}
@@ -22,11 +22,11 @@ MonoBehaviour:
     spawnInterval: 1
     delayBefore: 0
   - enemyPrefab: {fileID: 4493199466871406865, guid: b47bd65fea5090a45856c814fa3d9447, type: 3}
-    count: 3
+    count: 7
     spawnInterval: 1.2
     delayBefore: 1
   - enemyPrefab: {fileID: 3508029836831959856, guid: c697f10b7a1e32e4a89b32b23e3eb3f8, type: 3}
-    count: 4
+    count: 6
     spawnInterval: 0.5
     delayBefore: 1
   - enemyPrefab: {fileID: 3943977689070006201, guid: 5e4f0c8b8d830dd46b05711a8beac559, type: 3}

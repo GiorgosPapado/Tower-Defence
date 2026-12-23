@@ -7,7 +7,7 @@ public sealed class RobotSpec
     public const string MedicName = "Medic";
     public const string SplitterName = "Splitter";
 
-    public static readonly RobotSpec Medic = new RobotSpec(MedicName, "map2", 140f, 5.5f, 0f, 40);
+    public static readonly RobotSpec Medic = new RobotSpec(MedicName, "map2", 140f, 5.5f, 0f, 20);
 
     public static readonly RobotSpec Splitter = new RobotSpec(SplitterName, "map3", 220f, 5f, 0f, 30);
 

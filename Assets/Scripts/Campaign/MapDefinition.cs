@@ -178,7 +178,7 @@ public sealed class MapDefinition
         },
     };
 
-    // the robots of Map2: Map1's before its health retune, plus the Raider, which shoots turrets, and the Medic, which heals.
+    // the robots of Map2: Map1's before its health retune, a tougher Boss, plus the Raider, which shoots turrets, and the Medic, which heals.
     // The Splitter and the Siege walker are built and tested here but no wave uses them before Map3 and Map4 (RobotSpec.FirstMap)
     static readonly EnemySpec[] Map2Enemies = new[]
     {
@@ -187,8 +187,8 @@ public sealed class MapDefinition
         E("Runner", "Fast", 0.7f, 70f, 15f, 18, 0f, new Color(0.95f, 0.80f, 0.20f)),
         E("Plated", "Armored", 1.2f, 200f, 4.5f, 70, 40f, new Color(0.30f, 0.45f, 0.65f)),
         E("Tank", "Tank", 1.4f, 500f, 3.8f, 70, 0f, new Color(0.45f, 0.20f, 0.60f)),
-        E("Boss", "Boss", 2.0f, 1400f, 3.0f, 250, 28f, new Color(0.10f, 0.10f, 0.12f)),
-        E(AttackSpec.RaiderName, "Grunt", 1.05f, 160f, 5.5f, 30, 0f, new Color(0.75f, 0.15f, 0.30f)),
+        E("Boss", "Boss", 2.0f, 2600f, 3.0f, 250, 28f, new Color(0.10f, 0.10f, 0.12f)),
+        E(AttackSpec.RaiderName, "Grunt", 1.05f, 200f, 5.5f, 30, 0f, new Color(0.75f, 0.15f, 0.30f)),
         E(RobotSpec.Medic, "Fast", 0.85f, new Color(0.35f, 0.85f, 0.55f)),
         E(RobotSpec.Splitter, "Grunt", 1.15f, new Color(0.90f, 0.55f, 0.20f)),
         E(RobotSpec.SiegeWalker, "Tank", 1.5f, new Color(0.55f, 0.15f, 0.12f)),
@@ -229,9 +229,9 @@ public sealed class MapDefinition
             W(On("south", "Swarm", 9, 0.3f), On("north", "Plated", 1, 1.5f, 1f), On("north", "Medic", 1, 1f)),
             W(On("north", "Runner", 4, 0.6f), On("south", "Grunt", 5, 0.6f, 1f), On("north", "Raider", 1, 1f, 1f)),
             W(On("south", "Tank", 1, 2f), On("north", "Plated", 2, 1.5f, 1f), On("north", "Medic", 1, 1f)),
-            W(On("north", "Swarm", 14, 0.3f), On("south", "Grunt", 6, 0.5f, 1f), On("south", "Raider", 1, 1f, 1f)),
-            W(On("north", "Tank", 2, 1.8f), On("north", "Medic", 1, 1f), On("south", "Plated", 3, 1.2f, 1f), On("north", "Runner", 4, 0.5f, 1f), On("south", "Raider", 1, 1f, 2f)),
-            W(On("south", "Swarm", 10, 0.3f), On("north", "Plated", 2, 1.2f, 1f), On("south", "Boss", 1, 1f, 3f), On("north", "Raider", 1, 1f, 1f)),
+            W(On("north", "Swarm", 14, 0.3f), On("south", "Grunt", 10, 0.5f, 1f), On("south", "Raider", 1, 1f, 1f)),
+            W(On("north", "Tank", 4, 1.8f), On("north", "Medic", 1, 1f), On("south", "Plated", 7, 1.2f, 1f), On("north", "Runner", 6, 0.5f, 1f), On("south", "Raider", 1, 1f, 2f)),
+            W(On("south", "Swarm", 10, 0.3f), On("north", "Plated", 8, 1.2f, 1f), On("south", "Boss", 1, 1f, 3f), On("north", "Raider", 1, 1f, 1f)),
         },
     };
 

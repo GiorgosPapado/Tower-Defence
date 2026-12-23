@@ -41,7 +41,7 @@ public sealed class WaveModifier
     // in DiceFace order
     private static readonly WaveModifier[] ByFace =
     {
-        new WaveModifier { SpeedFactor = 1.25f, RewardBonusPercent = 25 },
+        new WaveModifier { SpeedFactor = 1.2f, RewardBonusPercent = 25 },
         new WaveModifier { ArmorBonus = 5f, RewardBonusPercent = 25 },
         new WaveModifier { RegenPerSecond = 0.03f, RewardBonusPercent = 25 },
         new WaveModifier { PowersOff = true, SpeedFactor = 0.9f },

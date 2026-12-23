@@ -77,7 +77,7 @@ public class NewEnemyPlayTests
         yield return Stand(at + Vector3.left * 4.5f, far);
         foreach (Enemies e in new[] { medic, near, far }) e.TakeDamage(100f);
         yield return GameSeconds(2f);
-        Assert.AreEqual(near.MaxHealth - 84f, near.health, 0.5f);
+        Assert.AreEqual(near.MaxHealth - 76f, near.health, 0.7f);
         Assert.AreEqual(near.health / near.MaxHealth, near.HealthBar.fillAmount, 1e-4f, "the bar follows");
         Assert.AreEqual(far.MaxHealth - 100f, far.health, "out of range");
         Assert.AreEqual(medic.MaxHealth - 100f, medic.health, "not itself");
@@ -86,10 +86,10 @@ public class NewEnemyPlayTests
         Enemies second = Spawn("Medic");
         yield return Stand(at, second);
         yield return GameSeconds(2f);
-        Assert.AreEqual(near.MaxHealth - 68f, near.health, 0.7f, "two Medics heal as one");
+        Assert.AreEqual(near.MaxHealth - 52f, near.health, 1f, "two Medics heal as one");
         medic.TakeDamage(1000f);
         yield return GameSeconds(1f);
-        Assert.AreEqual(near.MaxHealth - 60f, near.health, 0.9f, "the other one takes over");
+        Assert.AreEqual(near.MaxHealth - 40f, near.health, 1.3f, "the other one takes over");
         second.TakeDamage(1000f);
         float left = near.health;
         yield return GameSeconds(1f);
@@ -130,7 +130,7 @@ public class NewEnemyPlayTests
         Vector3 at = parent.transform.position;
         float togo = parent.distanceToGoal;
         SpawnState<WaveModifier> state = walk.State();
-        Assert.AreEqual(1.25f, state.Modifier.SpeedFactor);
+        Assert.AreEqual(1.2f, state.Modifier.SpeedFactor);
 
         parent.TakeDamage(10000f);
         Enemies[] children = Alive().Except(before).ToArray();
@@ -145,7 +145,7 @@ public class NewEnemyPlayTests
         yield return GameSeconds(0.5f);
         foreach (Enemies child in children)
         {
-            Assert.AreEqual(6.5f * 1.25f, child.startSpeed, 0.001f, "the parent's wave, once");
+            Assert.AreEqual(6.5f * 1.2f, child.startSpeed, 0.001f, "the parent's wave, once");
             Assert.AreEqual(12, child.value);
             Assert.AreEqual(1, child.GetComponents<WaveEffect>().Length);
             Assert.Less(child.distanceToGoal, togo, "they walk on");
@@ -229,7 +229,7 @@ public class NewEnemyPlayTests
         yield return Stand(at, medic, siege, splitter);
         siege.TakeDamage(100f);
         yield return GameSeconds(3.5f);
-        Assert.AreEqual(works ? siege.MaxHealth - 72f : siege.MaxHealth - 100f, siege.health, 1.5f, "heal");
+        Assert.AreEqual(works ? siege.MaxHealth - 58f : siege.MaxHealth - 100f, siege.health, 1.5f, "heal");
         Assert.AreEqual(works, medic.GetComponent<HealAura>().ring.activeSelf, "heal ring");
         Assert.AreEqual(works ? 70f : 140f, TurretUpgrades.Current.Get(pad).condition.Health, 0.001f, "attack");
         int before = Alive().Length;

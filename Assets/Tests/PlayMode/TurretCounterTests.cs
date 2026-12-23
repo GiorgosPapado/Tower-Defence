@@ -16,20 +16,18 @@ public class TurretCounterTests
     [TearDown]
     public void Restore() { CampaignHarness.Restore(); }
 
+    /// <summary>A single wave of one of Map2's robots.</summary>
+    public static WaveDefinition[] OneWave(string enemy, int count, float interval)
+    {
+        var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(MapDefinition.Map2.assetFolder + "/Prefabs/" + enemy + ".prefab");
+        var wave = ScriptableObject.CreateInstance<WaveDefinition>();
+        wave.groups = new[] { new WaveDefinition.Group { enemyPrefab = prefab.transform, count = count, spawnInterval = interval } };
+        return new[] { wave };
+    }
+
     private static IEnumerator Fight(Order[] build, int money, string enemy, int count, float interval, bool win, bool wrecked = false)
     {
-        var options = new Options
-        {
-            money = money,
-            allTurrets = true,
-            waves = spawner =>
-            {
-                var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(MapDefinition.Map2.assetFolder + "/Prefabs/" + enemy + ".prefab");
-                var wave = ScriptableObject.CreateInstance<WaveDefinition>();
-                wave.groups = new[] { new WaveDefinition.Group { enemyPrefab = prefab.transform, count = count, spawnInterval = interval } };
-                return new[] { wave };
-            },
-        };
+        var options = new Options { money = money, allTurrets = true, waves = spawner => OneWave(enemy, count, interval) };
         foreach (int seed in new[] { 1, 2, 3 })
         {
             Outcome o = null;
@@ -78,6 +76,13 @@ public class TurretCounterTests
         yield return Fight(build, 900, "Swarm", 24, 0.25f, false);
         yield return Fight(build, 900, "Plated", 6, 1.5f, true);
         yield return Fight(build, 900, "Tank", 3, 2f, true);
+    }
+
+    [UnityTest]
+    public IEnumerator Raiders_Wreck_Railguns_And_Lose_To_Standards()
+    {
+        yield return Fight(new[] { R(2), R(3), R(8) }, 900, AttackSpec.RaiderName, 12, 0.6f, false, true);
+        yield return Fight(new[] { S(2), S(3), S(8), S(9), S(1), S(5), S(0), S(6), S(10) }, 900, AttackSpec.RaiderName, 12, 0.6f, true);
     }
 
     [UnityTest]

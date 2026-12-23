@@ -29,7 +29,7 @@ public static class HealRules
 {
     public const float Range = 4f;
 
-    public const float PerSecond = 8f;
+    public const float PerSecond = 12f;
 
     public static bool Reaches(HealSource medic)
     {
