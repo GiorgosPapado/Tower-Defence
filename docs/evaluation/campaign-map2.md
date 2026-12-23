@@ -47,3 +47,15 @@ of pad 8 takes its only strong turret offline. No map or turret number was retun
 | New stated build | wins with 7, 6, 6 lives |
 | South arm only | loses (wave 5) |
 | North arm only | loses (wave 5) |
+
+## Raider and turret health (gameplay phase 2)
+
+Map2 waves 4, 6, 8, 9 and 10 each add one Raider (160 hp, speed 5.5, reward $30; range 7, 2 s charge, 40 damage, at
+most every 4 s), entering south, north, south, south, north. Other numbers and the stated orders are unchanged; Map2 has
+its own enemy list with the pre-retune health. No repairs in the scripted orders.
+
+| Build | Seeds 1, 2, 3 |
+|---|---|
+| Stated build (lives left) | wins with 6, 6, 6 (was 7, 6, 6) |
+| South arm only | loses (wave 5) |
+| North arm only | loses (wave 5) |

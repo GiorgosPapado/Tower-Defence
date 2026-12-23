@@ -90,6 +90,17 @@ public class Map2Tests
         Assert.AreEqual("SOUTH: 5 Grunt    NORTH: 2 Runner", RoutePreview.Describe(Map2, 2));
     }
 
+    [Test]
+    public void The_Preview_Marks_Attackers_In_The_Wave_Ahead_Only()
+    {
+        int first = System.Array.FindIndex(Map2.waves, w => w.Any(g => g.enemy == AttackSpec.RaiderName));
+        Assert.Greater(first, 0, "no Raider in the opening wave");
+        for (int w = 0; w < Map2.waves.Length; w++)
+            Assert.AreEqual(Map2.waves[w].Any(g => g.enemy == AttackSpec.RaiderName),
+                RoutePreview.Line(Map2, w).Contains(AttackPreview.Mark), "wave " + (w + 1));
+        Assert.IsFalse(MapDefinition.Map1.waves.SelectMany(w => w).Any(g => AttackPreview.HitsTurrets(g.enemy)), "none on Map1");
+    }
+
     [TestCase(true, 10, 3)]
     [TestCase(true, 9, 2)]
     [TestCase(true, 5, 2)]

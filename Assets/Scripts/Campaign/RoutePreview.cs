@@ -35,6 +35,14 @@ public class RoutePreview : MonoBehaviour
             + string.Join(" + ", def.waves[waveIndex].Where(g => Spawn(g) == spawn).Select(g => g.count + " " + g.enemy))));
     }
 
+    /// <summary>The whole next-wave line: the spawns, then which robots of that wave hit turrets.</summary>
+    public static string Line(MapDefinition def, int waveIndex)
+    {
+        string attackers = AttackPreview.Describe(def.waves[waveIndex].Select(g => g.enemy));
+        return "Next  " + Describe(def, waveIndex) + (attackers.Length == 0 ? ""
+            : "  |  <color=#" + ColorUtility.ToHtmlStringRGB(Theme.Danger) + ">" + attackers + "</color>");
+    }
+
     // after WavePanel.Update, which writes the plain preview when the wave changes
     private void LateUpdate()
     {
@@ -46,7 +54,7 @@ public class RoutePreview : MonoBehaviour
         {
             shown = next;
             bool more = next < def.waves.Length;
-            line = more ? "Next  " + Describe(def, next) : null;
+            line = more ? Line(def, next) : null;
             List<string> spawns = more ? Spawns(def, next) : new List<string>();
             for (int i = 0; markers != null && i < markers.Length; i++)
             {
