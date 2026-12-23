@@ -110,7 +110,40 @@ public static class UiBuilder
         upgrades.healthTemplate = HealthTemplate(ui);
         upgrades.toasts = toasts;
         Slice(ui, def, spawner, upgrades, bonus);
+        Dice(ui, spawner, upgrades, toasts);
         Finish(ui.gameObject);
+    }
+
+    // the wave die: a card under the credits, and the run seed on both end cards
+    static void Dice(Transform ui, WaveSpawner spawner, TurretUpgrades upgrades, Toasts toasts)
+    {
+        Transform card = Card(ui, "DiceCard", TopLeft, new Vector2(24f, -112f), new Vector2(312f, 188f));
+        var panel = spawner.gameObject.AddComponent<DicePanel>();
+        panel.spawner = spawner;
+        panel.upgrades = upgrades;
+        panel.toasts = toasts;
+        panel.root = card.gameObject;
+        panel.faces = Enumerable.Range(1, RunRandom.Faces).Select(UiSprites.Die).ToArray();
+        panel.die = Picture(card, "Die", panel.faces[0], Theme.Teal, TopLeft, new Vector2(16f, -14f), new Vector2(56f, 56f));
+        panel.title = Label(card, "Title", "", 20, Theme.Text, TopLeft, new Vector2(84f, -14f), new Vector2(216f, 56f),
+            TextAlignmentOptions.Left);
+        panel.body = Label(card, "Body", "", 16, Theme.Muted, TopLeft, new Vector2(16f, -80f), new Vector2(280f, 48f),
+            TextAlignmentOptions.TopLeft);
+        panel.rerollButton = Btn(card, "Reroll", "Reroll $" + WaveDice.RerollCost, BottomLeft, new Vector2(16f, 12f),
+            new Vector2(164f, 40f), 18, Theme.Gold);
+        UnityEventTools.AddPersistentListener(panel.rerollButton.onClick, new UnityAction(panel.Reroll));
+        panel.keepButton = Btn(card, "Keep", "Keep", BottomRight, new Vector2(-16f, 12f), new Vector2(108f, 40f), 18, Theme.Teal);
+        UnityEventTools.AddPersistentListener(panel.keepButton.onClick, new UnityAction(panel.Keep));
+        card.SetSiblingIndex(ui.Find("PausePanel").GetSiblingIndex());
+        card.gameObject.SetActive(false);
+
+        foreach (string end in new[] { "GameOverPanel", "WinPanel" })
+        {
+            Transform shade = ui.Find(end);
+            var seed = shade.gameObject.AddComponent<RunSeedLabel>();
+            seed.label = Label(shade.Find("Card"), "Seed", "", 16, Theme.Muted, Top, new Vector2(0f, -312f),
+                new Vector2(400f, 22f), TextAlignmentOptions.Center);
+        }
     }
 
     // hidden template of the build/upgrade timer; Construction copies it over a busy turret

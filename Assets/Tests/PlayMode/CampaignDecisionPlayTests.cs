@@ -26,6 +26,7 @@ public class CampaignDecisionPlayTests
     private IEnumerator Load(bool spawning = false)
     {
         SimClock.Begin(SimClock.DefaultCaptureDeltaTime, 0f);
+        DicePanel.Off = true;   // fixed money and speeds: no die in these tests
         yield return SceneManager.LoadSceneAsync("Map1");
         yield return null;
         yield return null;

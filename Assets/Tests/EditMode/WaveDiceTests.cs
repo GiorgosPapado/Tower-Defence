@@ -87,7 +87,7 @@ public class WaveDiceTests
 
     // face, speed, armour of a 40 armour robot, health of 100, regen, reward of 20, powers off, money, repair
     [TestCase(DiceFace.Overdrive, 12.5f, 40f, 100f, 0f, 25, false, 0, false)]
-    [TestCase(DiceFace.Hardened, 10f, 50f, 100f, 0f, 25, false, 0, false)]
+    [TestCase(DiceFace.Hardened, 5f, 45f, 100f, 0f, 25, false, 0, false)]
     [TestCase(DiceFace.Regeneration, 10f, 40f, 100f, 0.03f, 25, false, 0, false)]
     [TestCase(DiceFace.ShortCircuit, 9f, 40f, 100f, 0f, 20, true, 0, false)]
     [TestCase(DiceFace.Rust, 10f, 0f, 90f, 0f, 20, false, 0, false)]
@@ -124,7 +124,7 @@ public class WaveDiceTests
     [Test]
     public void Hardened_Adds_Armor_To_Unarmored_Robots_And_Rewards_Round_Down()
     {
-        Assert.AreEqual(10f, WaveModifier.For(DiceFace.Hardened).Armor(0f));
+        Assert.AreEqual(5f, WaveModifier.For(DiceFace.Hardened).Armor(0f));
         Assert.AreEqual(22, WaveModifier.For(DiceFace.Overdrive).Reward(18));
         Assert.AreEqual(12, WaveModifier.For(DiceFace.Overdrive).Reward(10));
     }

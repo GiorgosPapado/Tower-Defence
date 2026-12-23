@@ -42,7 +42,7 @@ public sealed class WaveModifier
     private static readonly WaveModifier[] ByFace =
     {
         new WaveModifier { SpeedFactor = 1.25f, RewardBonusPercent = 25 },
-        new WaveModifier { ArmorBonus = 10f, RewardBonusPercent = 25 },
+        new WaveModifier { ArmorBonus = 5f, RewardBonusPercent = 25 },
         new WaveModifier { RegenPerSecond = 0.03f, RewardBonusPercent = 25 },
         new WaveModifier { PowersOff = true, SpeedFactor = 0.9f },
         new WaveModifier { RemovesArmor = true, HealthFactor = 0.9f },
