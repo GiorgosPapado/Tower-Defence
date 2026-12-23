@@ -62,7 +62,7 @@ public static class UiBuilder
     /// Adds the turret panel and routes the Next-wave button through the early-call bonus. Classic scenes never call this,
     /// so Build and everything it makes stay as they were.
     /// </summary>
-    public static void CampaignPanels(TurretUpgrades upgrades, WaveCallBonus bonus, MapDefinition def, WaveSpawner spawner)
+    public static void CampaignPanels(TurretUpgrades upgrades, CampaignShop shop, WaveCallBonus bonus, MapDefinition def, WaveSpawner spawner)
     {
         Transform ui = GameObject.Find("Canvas").transform;
         Toasts toasts = ui.GetComponent<Toasts>();
@@ -73,7 +73,7 @@ public static class UiBuilder
         bonus.toasts = toasts;
         bonus.label = next.GetComponentInChildren<TMP_Text>();
 
-        Transform card = Card(ui, "TurretPanel", TopRight, new Vector2(-24f, -104f), new Vector2(336f, 356f));
+        Transform card = Card(ui, "TurretPanel", TopRight, new Vector2(-24f, -104f), new Vector2(336f, 380f));
         // the logic lives on its own always-active object: the card itself is hidden until a turret is picked
         var logic = new GameObject("TurretPanelLogic", typeof(RectTransform));
         logic.transform.SetParent(ui, false);
@@ -85,17 +85,19 @@ public static class UiBuilder
             TextAlignmentOptions.Left);
         panel.body = Label(card, "Body", "", 16, Theme.Muted, TopLeft, new Vector2(20f, -48f), new Vector2(296f, 96f),
             TextAlignmentOptions.TopLeft);   // TurretPanel writes short rows, never wrapped
+        panel.weakness = Label(card, "Weakness", "", 15, Theme.Danger, TopLeft, new Vector2(20f, -146f), new Vector2(296f, 22f),
+            TextAlignmentOptions.Left);
 
-        panel.upgradeButton = Btn(card, "Upgrade", "Upgrade", Top, new Vector2(0f, -150f), new Vector2(296f, 46f), 20, Theme.Gold);
+        panel.upgradeButton = Btn(card, "Upgrade", "Upgrade", Top, new Vector2(0f, -174f), new Vector2(296f, 46f), 20, Theme.Gold);
         panel.upgradeLabel = panel.upgradeButton.GetComponentInChildren<TMP_Text>();
         UnityEventTools.AddPersistentListener(panel.upgradeButton.onClick, new UnityAction(panel.Upgrade));
-        panel.repairButton = Btn(card, "Repair", "Repair", Top, new Vector2(0f, -202f), new Vector2(296f, 42f), 18, Theme.Teal);
+        panel.repairButton = Btn(card, "Repair", "Repair", Top, new Vector2(0f, -226f), new Vector2(296f, 42f), 18, Theme.Teal);
         panel.repairLabel = panel.repairButton.GetComponentInChildren<TMP_Text>();
         UnityEventTools.AddPersistentListener(panel.repairButton.onClick, new UnityAction(panel.Repair));
-        panel.targetButton = Btn(card, "Target", "Target", Top, new Vector2(0f, -250f), new Vector2(296f, 42f), 20, Theme.Teal);
+        panel.targetButton = Btn(card, "Target", "Target", Top, new Vector2(0f, -274f), new Vector2(296f, 42f), 20, Theme.Teal);
         panel.targetLabel = panel.targetButton.GetComponentInChildren<TMP_Text>();
         UnityEventTools.AddPersistentListener(panel.targetButton.onClick, new UnityAction(panel.CycleTarget));
-        panel.sellButton = Btn(card, "Sell", "Sell", Top, new Vector2(0f, -298f), new Vector2(296f, 40f), 18, Theme.Danger);
+        panel.sellButton = Btn(card, "Sell", "Sell", Top, new Vector2(0f, -322f), new Vector2(296f, 40f), 18, Theme.Danger);
         panel.sellLabel = panel.sellButton.GetComponentInChildren<TMP_Text>();
         UnityEventTools.AddPersistentListener(panel.sellButton.onClick, new UnityAction(panel.Sell));
         card.SetSiblingIndex(ui.Find("PausePanel").GetSiblingIndex());   // under the modal cards
@@ -106,12 +108,111 @@ public static class UiBuilder
         inspector.infoPanel = null;
         inspector.infoTitle = null;
         inspector.infoBody = null;
+        inspector.bar = null;
+        CampaignCards(ui, shop, toasts);
+        NewCard(ui, def, shop);
         upgrades.ringTemplate = RingTemplate(ui);
         upgrades.healthTemplate = HealthTemplate(ui);
         upgrades.toasts = toasts;
         Slice(ui, def, spawner, upgrades, bonus);
         Dice(ui, spawner, upgrades, toasts);
         Finish(ui.gameObject);
+    }
+
+    // what the campaign's own cards say about each turret
+    static (string name, string role, string use, Sprite icon, Color colour) Look(CampaignTurret kind)
+    {
+        switch (kind)
+        {
+            case CampaignTurret.Standard: return ("Standard", "Cheap, fast fire", "", UiSprites.Standard(), Theme.Standard);
+            case CampaignTurret.Missile: return ("Missile", "Splash on groups", "", UiSprites.Missile(), Theme.Missile);
+            case CampaignTurret.Laser: return ("Laser", "Beam that slows", "", UiSprites.Laser(), Theme.Laser);
+            case CampaignTurret.Railgun:
+                return ("Railgun", "One heavy shot", "One heavy shot at very long range. Pierces armour.", UiSprites.Railgun(), Theme.Railgun);
+            default: throw new System.ArgumentOutOfRangeException(nameof(kind), kind, "no card");
+        }
+    }
+
+    const float CardWidth = 164f, CardPitch = 174f;
+
+    // replaces the shared three-card bar: one card per turret the map offers. Up to three keep the classic cards.
+    static void CampaignCards(Transform ui, CampaignShop shop, Toasts toasts)
+    {
+        Transform old = ui.Find("BuildBar");
+        int at = old.GetSiblingIndex();
+        Object.DestroyImmediate(old.gameObject);
+
+        int count = shop.items.Length;
+        bool wide = count <= 3;
+        // the small cards sit in the middle of the space between the hint and the Next-wave button
+        Transform holder = Rect(ui, "BuildBar", Bottom, new Vector2(wide ? 0f : 54f, 24f),
+            new Vector2(wide ? 840f : count * CardPitch - (CardPitch - CardWidth), 144f));
+        holder.SetSiblingIndex(at);
+        var buildBar = holder.gameObject.AddComponent<CampaignBuildBar>();
+        buildBar.shop = shop;
+        buildBar.toasts = toasts;
+        buildBar.cards = shop.items.Select((item, i) =>
+        {
+            var look = Look(item.kind);
+            return wide
+                ? TurretCard(holder, buildBar.Select, i, look.name, look.role, look.icon, look.colour, item.blueprint.cost)
+                : SmallCard(holder, buildBar.Select, i, (i - (count - 1) / 2f) * CardPitch, look.name, look.role, look.icon, look.colour,
+                    item.blueprint.cost);
+        }).ToArray();
+        if (!wide)
+        {
+            var hint = ui.Find("Hint").GetComponent<TMP_Text>();
+            hint.text = hint.text.Replace("1  2  3  select", "1 - " + count + "  select");
+        }
+    }
+
+    static BuildBar.Card SmallCard(Transform holder, UnityAction<int> select, int index, float x, string name, string role, Sprite icon,
+        Color colour, int cost)
+    {
+        var size = new Vector2(CardWidth, 144f);
+        Button button = Btn(holder, name, "", Middle, new Vector2(x, 0f), size, 20, colour);
+        UnityEventTools.AddIntPersistentListener(button.onClick, select, index);
+        var card = new BuildBar.Card { frame = button.transform.Find("Frame").GetComponent<Image>() };
+        var body = Rect(button.transform, "Body", Middle, Vector2.zero, size);
+        card.body = body.gameObject.AddComponent<CanvasGroup>();
+        card.body.blocksRaycasts = false;
+        card.icon = Icon(body, icon, colour, TopLeft, new Vector2(12f, -12f), 44f);
+        Label(body, "Name", name.ToUpperInvariant(), 19, Theme.Text, TopLeft, new Vector2(12f, -60f), new Vector2(144f, 24f),
+            TextAlignmentOptions.Left).characterSpacing = 4f;
+        Label(body, "Role", role, 15, Theme.Muted, TopLeft, new Vector2(12f, -84f), new Vector2(146f, 20f), TextAlignmentOptions.Left);
+        card.cost = Label(body, "Cost", "$" + cost, 24, Theme.Gold, BottomRight, new Vector2(-12f, 8f), new Vector2(100f, 30f),
+            TextAlignmentOptions.Right);
+        Picture(body, "KeyBox", line, Theme.Line, TopRight, new Vector2(-12f, -12f), new Vector2(30f, 30f));
+        Label(body, "Key", (index + 1).ToString(), 17, Theme.Muted, TopRight, new Vector2(-12f, -12f), new Vector2(30f, 30f),
+            TextAlignmentOptions.Center);
+        return card;
+    }
+
+    // at map start: the turrets seen here first, with what they are good at and what beats them
+    static void NewCard(Transform ui, MapDefinition def, CampaignShop shop)
+    {
+        CampaignTurret[] fresh = MapUnlocks.NewOn(def.id).Where(k => shop.Blueprint(k) != null).ToArray();
+        if (fresh.Length == 0) return;
+        const float row = 76f;
+        Transform card = Card(ui, "NewTurrets", Top, new Vector2(0f, -196f), new Vector2(560f, 60f + fresh.Length * row));
+        var logic = card.gameObject.AddComponent<NewTurretCard>();
+        Label(card, "Title", "NEW ON THIS MAP", 20, Theme.Gold, TopLeft, new Vector2(20f, -14f), new Vector2(400f, 28f),
+            TextAlignmentOptions.Left).characterSpacing = 6f;
+        Button close = Btn(card, "Close", "Got it", TopRight, new Vector2(-12f, -10f), new Vector2(96f, 36f), 18, Theme.Teal);
+        UnityEventTools.AddPersistentListener(close.onClick, new UnityAction(logic.Dismiss));
+        for (int i = 0; i < fresh.Length; i++)
+        {
+            var look = Look(fresh[i]);
+            float y = -56f - i * row;
+            Icon(card, look.icon, look.colour, TopLeft, new Vector2(20f, y - 8f), 48f);
+            Label(card, "Name " + fresh[i], TurretStats.For(fresh[i]).Name + "  $" + shop.Blueprint(fresh[i]).cost, 19, Theme.Text, TopLeft,
+                new Vector2(84f, y), new Vector2(456f, 24f), TextAlignmentOptions.Left);
+            Label(card, "Use " + fresh[i], look.use, 16, Theme.Muted, TopLeft, new Vector2(84f, y - 24f), new Vector2(456f, 22f),
+                TextAlignmentOptions.Left);
+            Label(card, "Weakness " + fresh[i], TurretWeakness.For(fresh[i]), 16, Theme.Danger, TopLeft, new Vector2(84f, y - 45f),
+                new Vector2(456f, 22f), TextAlignmentOptions.Left);
+        }
+        card.SetSiblingIndex(ui.Find("PausePanel").GetSiblingIndex());   // under the modal cards
     }
 
     // the wave die: a card under the credits, and the run seed on both end cards
@@ -428,18 +529,18 @@ public static class UiBuilder
         buildBar.toasts = toasts;
         buildBar.cards = new[]
         {
-            TurretCard(holder, buildBar, 0, "Standard", "Cheap, fast fire", UiSprites.Standard(), Theme.Standard, shop.standardTurret.cost),
-            TurretCard(holder, buildBar, 1, "Missile", "Splash on groups", UiSprites.Missile(), Theme.Missile, shop.missileLauncher.cost),
-            TurretCard(holder, buildBar, 2, "Laser", "Beam that slows", UiSprites.Laser(), Theme.Laser, shop.LaserLauncher.cost),
+            TurretCard(holder, buildBar.Select, 0, "Standard", "Cheap, fast fire", UiSprites.Standard(), Theme.Standard, shop.standardTurret.cost),
+            TurretCard(holder, buildBar.Select, 1, "Missile", "Splash on groups", UiSprites.Missile(), Theme.Missile, shop.missileLauncher.cost),
+            TurretCard(holder, buildBar.Select, 2, "Laser", "Beam that slows", UiSprites.Laser(), Theme.Laser, shop.LaserLauncher.cost),
         };
         return buildBar;
     }
 
-    static BuildBar.Card TurretCard(Transform holder, BuildBar owner, int index, string name, string role, Sprite icon,
+    static BuildBar.Card TurretCard(Transform holder, UnityAction<int> select, int index, string name, string role, Sprite icon,
         Color colour, int cost)
     {
         Button button = Btn(holder, name, "", Middle, new Vector2((index - 1) * 280f, 0f), new Vector2(264f, 144f), 20, colour);
-        UnityEventTools.AddIntPersistentListener(button.onClick, owner.Select, index);
+        UnityEventTools.AddIntPersistentListener(button.onClick, select, index);
         var card = new BuildBar.Card { frame = button.transform.Find("Frame").GetComponent<Image>() };
         var body = Rect(button.transform, "Body", Middle, Vector2.zero, new Vector2(264f, 144f));
         card.body = body.gameObject.AddComponent<CanvasGroup>();

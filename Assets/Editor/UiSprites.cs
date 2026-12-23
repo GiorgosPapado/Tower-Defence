@@ -42,6 +42,15 @@ public static class UiSprites
         }, 0);
     }
 
+    /// <summary>A long bolt through three coils.</summary>
+    public static Sprite Railgun()
+    {
+        return Save("icon_railgun", 96, p => Min(
+            Box(p, new Vector2(-6f, 0f), new Vector2(32f, 4f), 2f), Triangle(new Vector2(p.y, p.x), new Vector2(0f, 42f), 11f, 18f),
+            Box(p, new Vector2(-28f, 0f), new Vector2(4f, 20f), 2f), Box(p, new Vector2(-12f, 0f), new Vector2(4f, 20f), 2f),
+            Box(p, new Vector2(4f, 0f), new Vector2(4f, 20f), 2f)), 0);
+    }
+
     public static Sprite Heart()
     {
         return Save("icon_heart", 96, p => Mathf.Min(

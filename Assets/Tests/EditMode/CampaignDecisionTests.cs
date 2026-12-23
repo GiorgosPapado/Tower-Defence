@@ -80,7 +80,7 @@ public class CampaignDecisionTests
             for (int level = 2; level <= TurretUpgrades.MaxLevel; level++)
             {
                 GameObject p = t.levels[level - 1];
-                StringAssert.StartsWith(MapDefinition.Map1.assetFolder, AssetDatabase.GetAssetPath(p), t.name + " level " + level);
+                StringAssert.StartsWith(MapDefinition.SharedFolder, AssetDatabase.GetAssetPath(p), t.name + " level " + level);
                 Turret turret = p.GetComponent<Turret>();
                 Assert.Greater(Damage(turret), damage, t.name + " level " + level + " must hit harder");
                 Assert.Greater(turret.range, baseTurret.range, t.name + " level " + level + " range");

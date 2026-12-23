@@ -14,6 +14,7 @@ public static class Theme
     public static readonly Color Standard = new Color(0.78f, 0.62f, 0.34f);
     public static readonly Color Missile = new Color(0.74f, 0.39f, 0.31f);
     public static readonly Color Laser = new Color(0.34f, 0.64f, 0.73f);
+    public static readonly Color Railgun = new Color(0.60f, 0.50f, 0.80f);
 }
 
 /// <summary>Player display preferences, kept in PlayerPrefs.</summary>

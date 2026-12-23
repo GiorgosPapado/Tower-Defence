@@ -14,7 +14,7 @@ public static class CampaignHarness
 {
     public sealed class Order
     {
-        public char kind;       // S standard, M missile, L laser, U clear a locked pad, G upgrade one level
+        public char kind;       // S standard, M missile, L laser, H repair station, R railgun, F frost, U clear a locked pad, G upgrade one level
         public int pad;         // index in the definition's pad list
         public int afterWave;   // do not run before this many waves have started
         public override string ToString() { return kind + "@" + pad + (afterWave > 0 ? "/w" + afterWave : ""); }
@@ -26,7 +26,7 @@ public static class CampaignHarness
         public int lives, wavesReached, spent, leaks, kills, ordersDone;
         public float seconds;
         public string trace = "";   // lives and money at the start of each wave
-        public int[] built = new int[3];
+        public int[] built = new int[TurretKeys.Length];   // in CampaignTurret order
         public int upgrades;
         /// <summary>The die results of the run, "wave:Face".</summary>
         public string dice = "";
@@ -53,13 +53,21 @@ public static class CampaignHarness
         public int? diceSeed;
         /// <summary>Every throw shows this face.</summary>
         public DiceFace? face;
+        /// <summary>Offers all six turrets, whatever the map lists.</summary>
+        public bool allTurrets;
     }
+
+    /// <summary>Order letters in CampaignTurret order.</summary>
+    private const string TurretKeys = "SMLHRF";
 
     private static int budgetCap;
 
     public static Order S(int pad, int after = 0) { return new Order { kind = 'S', pad = pad, afterWave = after }; }
     public static Order M(int pad, int after = 0) { return new Order { kind = 'M', pad = pad, afterWave = after }; }
     public static Order L(int pad, int after = 0) { return new Order { kind = 'L', pad = pad, afterWave = after }; }
+    public static Order H(int pad, int after = 0) { return new Order { kind = 'H', pad = pad, afterWave = after }; }
+    public static Order R(int pad, int after = 0) { return new Order { kind = 'R', pad = pad, afterWave = after }; }
+    public static Order F(int pad, int after = 0) { return new Order { kind = 'F', pad = pad, afterWave = after }; }
     public static Order U(int pad, int after = 0) { return new Order { kind = 'U', pad = pad, afterWave = after }; }
     public static Order G(int pad, int after = 0) { return new Order { kind = 'G', pad = pad, afterWave = after }; }   // upgrade one level
 
@@ -95,7 +103,8 @@ public static class CampaignHarness
             var spawner = UnityEngine.Object.FindFirstObjectByType<WaveSpawner>();
             if (options.waves != null) spawner.waves = options.waves(spawner);
             if (options.money > 0) { PlayerStats.Money = options.money; GameEvents.RaiseMoneyChanged(PlayerStats.Money); }
-            Shop shop = UnityEngine.Object.FindFirstObjectByType<Shop>();
+            if (options.allTurrets) OfferAll();
+            CampaignShop shop = UnityEngine.Object.FindFirstObjectByType<CampaignShop>();
             Dictionary<string, Node> pads = UnityEngine.Object.FindObjectsByType<Node>(FindObjectsSortMode.None)
                 .ToDictionary(n => n.name);
             LockedPad[] rubble = UnityEngine.Object.FindObjectsByType<LockedPad>(FindObjectsSortMode.None);
@@ -135,7 +144,35 @@ public static class CampaignHarness
         done(outcome);
     }
 
-    private static bool Run(Order o, WaveSpawner spawner, Shop shop, Dictionary<string, Node> pads, LockedPad[] rubble, Outcome outcome)
+    /// <summary>Adds the turrets the loaded map does not list to its shop and upgrade tracks, from the shared prefabs.</summary>
+    public static void OfferAll()
+    {
+        CampaignShop shop = UnityEngine.Object.FindFirstObjectByType<CampaignShop>();
+        TurretUpgrades upgrades = TurretUpgrades.Current;
+        foreach (CampaignTurret kind in Enum.GetValues(typeof(CampaignTurret)))
+        {
+            if (shop.Blueprint(kind) != null) continue;
+            GameObject[] levels = Enumerable.Range(1, TurretUpgrades.MaxLevel).Select(l => Prefab(kind, l)).ToArray();
+            if (levels[0] == null) continue;
+            TurretStats stats = TurretStats.For(kind);
+            var blueprint = new GameObject(stats.Name).AddComponent<TurretBlueprint>();
+            blueprint.prefab = levels[0];
+            blueprint.cost = stats.Price;
+            shop.items = shop.items.Append(new CampaignShop.Item { kind = kind, blueprint = blueprint }).ToArray();
+            upgrades.tracks = upgrades.tracks.Append(new TurretUpgrades.Track { name = stats.Name, kind = kind, baseCost = stats.Price,
+                levels = levels }).ToArray();
+        }
+    }
+
+    /// <summary>A phase 4 turret's prefab at one level.</summary>
+    public static GameObject Prefab(CampaignTurret kind, int level)
+    {
+        string name = kind == CampaignTurret.RepairStation ? "RepairTurret" : kind + "Turret";
+        return UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            MapDefinition.SharedFolder + "/Prefabs/" + name + (level > 1 ? "_L" + level : "") + ".prefab");
+    }
+
+    private static bool Run(Order o, WaveSpawner spawner, CampaignShop shop, Dictionary<string, Node> pads, LockedPad[] rubble, Outcome outcome)
     {
         if (spawner.WaveNumber < o.afterWave) return false;
         Node node = pads["Pad" + o.pad];
@@ -158,14 +195,15 @@ public static class CampaignHarness
             outcome.spent += price;
             return true;
         }
-        TurretBlueprint bp = o.kind == 'S' ? shop.standardTurret : o.kind == 'M' ? shop.missileLauncher : shop.LaserLauncher;
+        int kind = TurretKeys.IndexOf(o.kind);
+        TurretBlueprint bp = shop.Blueprint((CampaignTurret)kind);
         if (budgetCap > 0 && outcome.spent + bp.cost > budgetCap) return true;
         if (PlayerStats.Money < bp.cost || node.turret != null) return false;
         BuildManager.instance.SelectTurretToBuild(bp);
         BuildManager.instance.BuildTurretOn(node);
         BuildManager.instance.SelectTurretToBuild(null);
         outcome.spent += bp.cost;
-        outcome.built[o.kind == 'S' ? 0 : o.kind == 'M' ? 1 : 2]++;
+        outcome.built[kind]++;
         return true;
     }
 }

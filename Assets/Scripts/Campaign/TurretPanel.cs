@@ -15,7 +15,7 @@ public class TurretPanel : MonoBehaviour
     public TurretUpgrades upgrades;
     public Toasts toasts;
     public GameObject root;
-    public TMP_Text title, body;
+    public TMP_Text title, body, weakness;
     public Button upgradeButton, repairButton, targetButton, sellButton;
     public TMP_Text upgradeLabel, repairLabel, targetLabel, sellLabel;
 
@@ -126,7 +126,7 @@ public class TurretPanel : MonoBehaviour
         Turret t = prefab.GetComponent<Turret>();
         if (t.useLaser) return new[] { ("Damage/s", Number(t.damageOverTime)), ("Range", Number(t.range)) };
         return new[] { ("Damage", Number(t.bulletPrefab.GetComponent<Bullet>().damage)), ("Range", Number(t.range)),
-            ("Shots/s", Number(t.fireRate)) };
+            ("Shots/s", t.fireRate.ToString("0.##", CultureInfo.InvariantCulture)) };
     }
 
     // one short row per stat with fixed columns, so no line is long enough to wrap
@@ -152,6 +152,8 @@ public class TurretPanel : MonoBehaviour
 
         title.text = e.track.name + "  LV " + e.level;
         body.text = Table(e.turret, e.level < TurretUpgrades.MaxLevel ? e.track.levels[e.level] : null);
+
+        weakness.text = TurretWeakness.For(e.track.kind);
 
         int cost = upgrades.NextCost(selected);
         TurretCondition c = e.condition;

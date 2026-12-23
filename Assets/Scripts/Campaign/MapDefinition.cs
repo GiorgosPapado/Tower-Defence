@@ -46,6 +46,9 @@ public sealed class MapDefinition
     public const int Cols = 12, Rows = 9;
     public const float Cell = 3f;
 
+    /// <summary>Turret prefabs and materials used by every campaign map.</summary>
+    public const string SharedFolder = "Assets/Generated/Campaign/Shared";
+
     public static Vector3 CellPos(Vector2Int c, float y) { return new Vector3((c.x + 0.5f) * Cell, y, (c.y + 0.5f) * Cell); }
 
     public string id;

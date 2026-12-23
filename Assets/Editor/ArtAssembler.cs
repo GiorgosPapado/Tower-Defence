@@ -156,15 +156,27 @@ public static class ArtAssembler
         return ArtLibrary.Emit(ArtLibrary.Lit("Accent" + name, new Color(0.05f, 0.05f, 0.06f)), hdr);
     }
 
+    static Color TurretGlow(string kind)
+    {
+        switch (kind)
+        {
+            case "Laser": return new Color(0.1f, 1.8f, 2.6f);
+            case "Missile": return new Color(2.6f, 0.25f, 0.12f);
+            case "Railgun": return new Color(1.3f, 0.6f, 2.6f);
+            default: return new Color(2.4f, 1.2f, 0.15f);
+        }
+    }
+
     /// <summary>Builds the model of a turret. False (nothing added) when the catalog has no art for it.</summary>
     public static bool DressTurret(Transform root, Transform head, string name)
     {
         if (ArtLibrary.Spawn("turret.std.gun", null) is GameObject probe) Object.DestroyImmediate(probe);
         else return false;
 
-        bool laser = name.StartsWith("Laser"), missile = name.StartsWith("Missile");
-        Color hdr = laser ? new Color(0.1f, 1.8f, 2.6f) : missile ? new Color(2.6f, 0.25f, 0.12f) : new Color(2.4f, 1.2f, 0.15f);
-        Material accent = Accent(laser ? "Laser" : missile ? "Missile" : "Standard", hdr);
+        string kind = name.Replace("Turret", "");
+        bool laser = kind == "Laser", missile = kind == "Missile";
+        Color hdr = TurretGlow(kind);
+        Material accent = Accent(kind, hdr);
         var foundation = new GameObject("Base").transform;
         foundation.SetParent(root, false);
         DressBase(foundation, accent, hdr, name);
@@ -195,6 +207,12 @@ public static class ArtAssembler
                     new Vector3(0.3f - i * 0.04f, 0.06f, 0.3f - i * 0.04f), new Vector3(90f, 0f, 0f));
             foreach (float x in new[] { -0.33f, 0.33f })
                 ArtLibrary.Part(head, "Cell", cube, accent, new Vector3(x, -0.04f, -0.28f), new Vector3(0.08f, 0.16f, 0.44f));
+        }
+        else if (kind == "Railgun")
+        {
+            Gun(head, "turret.las.gun", 2.9f, new Vector3(0f, 0.06f, 0.45f));
+            foreach (float x in new[] { -0.13f, 0.13f })
+                ArtLibrary.Part(head, "Rail", cube, accent, new Vector3(x, 0.08f, 0.85f), new Vector3(0.05f, 0.09f, 1.5f));
         }
         else
         {

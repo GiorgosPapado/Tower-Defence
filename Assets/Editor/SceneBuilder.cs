@@ -44,6 +44,8 @@ public static class SceneBuilder
         // kept so the campaign can build upgraded versions of the same turrets
         public Material steel, dark, orange, cyan, beam;
         public GameObject impact, blast;
+        /// <summary>Every campaign turret with its level prefabs; each map takes the ones it offers (MapUnlocks).</summary>
+        public TurretUpgrades.Track[] tracks;
     }
 
     [MenuItem("TowerDefence/Build Scene")]
@@ -55,6 +57,7 @@ public static class SceneBuilder
         foreach (MapDefinition def in MapDefinition.All.Where(m => m.isCampaign))
             foreach (string f in new[] { "", "/Materials", "/Prefabs", "/Waves" })
                 Directory.CreateDirectory(def.assetFolder + f);
+        foreach (string f in new[] { "/Materials", "/Prefabs" }) Directory.CreateDirectory(MapDefinition.SharedFolder + f);
         AssetDatabase.Refresh();
         ArtAssembler.EnsurePipeline();
         ArtLibrary.Prepare();
@@ -69,6 +72,7 @@ public static class SceneBuilder
             new EditorBuildSettingsScene(TitleBuilder.ScenePath, true),   // index 0: the player starts here
             new EditorBuildSettingsScene(MapDefinition.Classic.scene, true),
         };
+        kit.tracks = MakeTracks(kit);
         string campaign = "";
         foreach (MapDefinition def in MapDefinition.All.Where(m => m.isCampaign))
         {
@@ -218,7 +222,8 @@ public static class SceneBuilder
         {
             gm.AddComponent<CampaignRules>().mapId = def.id;
             upgrades = gm.AddComponent<TurretUpgrades>();
-            upgrades.tracks = MakeTracks(kit);
+            upgrades.tracks = MapUnlocks.For(def.id).Select(k => kit.tracks.FirstOrDefault(t => t.kind == k))
+                .Where(t => t != null).ToArray();
             callBonus = gm.AddComponent<WaveCallBonus>();
             callBonus.spawner = spawner;
         }
@@ -229,6 +234,19 @@ public static class SceneBuilder
         shop.standardTurret = Blueprint(shopGo.transform, "Standard", kit.tStd, PriceStd);
         shop.missileLauncher = Blueprint(shopGo.transform, "Missile", kit.tMis, PriceMis);
         shop.LaserLauncher = Blueprint(shopGo.transform, "Laser", kit.tLas, PriceLas);
+        CampaignShop campaignShop = null;
+        if (def.isCampaign)
+        {
+            // the first three blueprints are the shared Shop's
+            var classic = new[] { shop.standardTurret, shop.missileLauncher, shop.LaserLauncher };
+            campaignShop = shopGo.AddComponent<CampaignShop>();
+            campaignShop.items = upgrades.tracks.Select(t => new CampaignShop.Item
+            {
+                kind = t.kind,
+                blueprint = classic.FirstOrDefault(b => b.prefab == t.levels[0])
+                    ?? Blueprint(shopGo.transform, t.name, t.levels[0], t.baseCost),
+            }).ToArray();
+        }
 
         // camera + light
         var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -245,7 +263,7 @@ public static class SceneBuilder
         // the builder AI reads the one static classic path: campaign scenes get none
         BuilderController builderAi = def.isCampaign ? null : gm.AddComponent<BuilderController>();
         UiBuilder.Build(shop, paused, manager, spawner, builderAi, kit.ghostOk, kit.ghostNo, kit.ringMat);
-        if (def.isCampaign) UiBuilder.CampaignPanels(upgrades, callBonus, def, spawner);
+        if (def.isCampaign) UiBuilder.CampaignPanels(upgrades, campaignShop, callBonus, def, spawner);
         AudioForge.Place();
 
         EditorSceneManager.SaveScene(scene, def.scene);
@@ -455,9 +473,10 @@ public static class SceneBuilder
         }
     }
 
-    /// <summary>Level prefabs of the three turrets for a campaign map: the same models with stronger numbers (TurretUpgrades holds the factors).</summary>
+    /// <summary>Level prefabs of the campaign turrets, once for all maps: the same models with stronger numbers (TurretUpgrades holds the factors).</summary>
     static TurretUpgrades.Track[] MakeTracks(Kit kit)
     {
+        dir = MapDefinition.SharedFolder;
         var tracks = new List<TurretUpgrades.Track>();
         // name, shop prefab, price, body, accent, bullet colour material, bullet scale, damage, splash, range, rate, laser dps
         var specs = new[]
@@ -485,7 +504,25 @@ public static class SceneBuilder
             tracks.Add(new TurretUpgrades.Track { name = s.name,
                 kind = (CampaignTurret)System.Enum.Parse(typeof(CampaignTurret), s.name), baseCost = s.cost, levels = levels });
         }
+        tracks.Add(NewTrack(kit, CampaignTurret.Railgun, "RailgunTurret", new Color(0.62f, 0.45f, 0.95f)));
+        dir = Gen;
         return tracks.ToArray();
+    }
+
+    /// <summary>The three prefabs of a turret that only the campaign has; its numbers are in TurretStats.</summary>
+    static TurretUpgrades.Track NewTrack(Kit kit, CampaignTurret kind, string art, Color colour)
+    {
+        TurretStats s = TurretStats.For(kind);
+        Material accent = Mat(art, colour);
+        ArtLibrary.Emit(accent, colour * 2.5f);
+        var levels = new GameObject[TurretUpgrades.MaxLevel];
+        for (int level = 1; level <= levels.Length; level++)
+        {
+            GameObject bullet = MakeBullet(art.Replace("Turret", "") + "Shot" + (level > 1 ? "_L" + level : ""), accent, 0.5f,
+                (int)s.Damage(level), 0f, kit.impact);
+            levels[level - 1] = MakeTurret(art, kit.dark, accent, bullet, s.Range(level), s.FireRate(level), false, 0, kit.beam, level);
+        }
+        return new TurretUpgrades.Track { name = s.Name, kind = kind, baseCost = s.Price, levels = levels };
     }
 
     static Transform MakeEnemy(MapDefinition.EnemySpec spec, Material m, bool route)
