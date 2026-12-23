@@ -76,3 +76,31 @@ Counters (`TurretCounterTests`): one wave of one robot type on Map1's road, dice
 
 Open for the balance phase: Lasers only lose to a very dense swarm (they stopped 24 Swarm at 0.25 s, seed 1), and 3
 Railguns stopped 6 Raiders without a leak (seed 1), so the Raider is not yet a counter to the Railgun.
+
+## Medic, Splitter and Siege walker (gameplay phase 5)
+
+Map2 waves 5, 7 and 9 each add one Medic from the north (140 hp, speed 5.5, reward $40; heals robots within 4 by 8 health
+per second, not itself, and several Medics do not stack). The Splitter and the Siege walker are built and tested, but no
+wave uses them before Map3 and Map4. The stated orders are unchanged and no number was retuned.
+
+| Build | Seeds 1, 2, 3 |
+|---|---|
+| Stated build (lives left) | wins with 7, 7, 6 (was 6, 6, 6) |
+| South arm only | loses (wave 5) |
+| North arm only | loses (wave 5) |
+
+The stated build does slightly better because each Medic also pays $40: these Medics are not yet a real threat to it.
+
+Counters (`TurretCounterTests`, same rules as in phase 4), both builds for the same money, the same result on every seed:
+
+| Robots | Wrong build | Answer, no leak |
+|---|---|---|
+| 16 Medics, 0.4 s apart, $1200 | 6 Missiles: lose | 4 Railguns |
+| 9 Splitters, 0.8 s apart, $1200 | 4 Railguns: lose | 6 Standards with 3 Missiles behind |
+| 3 Siege walkers, 2 s apart, $1500 | 6 Lasers: all destroyed, 2 leaks | 5 Railguns |
+
+Open for the balance phase (seed 1 only):
+
+- Three Siege walkers also leaked past every build tried without a Railgun, and destroyed most of its turrets.
+- Eleven Standards ($1100) and 6 Lasers ($1500) also stopped 9 Splitters without a leak, so splash is not the only answer.
+- 6 Standards and 3 Lasers stopped 5 Medics without a leak: a few Medics alone are weak.

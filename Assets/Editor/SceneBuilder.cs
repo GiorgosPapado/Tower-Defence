@@ -134,7 +134,8 @@ public static class SceneBuilder
         // --- enemies and waves
         var prefabs = new Dictionary<string, Transform>();
         foreach (MapDefinition.EnemySpec e in def.enemies)
-            prefabs[e.name] = MakeEnemy(e, Mat(e.name, e.colour), def.isCampaign);
+            prefabs[e.name] = MakeEnemy(e, Mat(e.name, e.colour), def.isCampaign,
+                prefabs.TryGetValue(SplitRules.ChildName, out Transform child) ? child : null);
         var waves = new List<WaveDefinition>();
         for (int i = 0; i < def.waves.Length; i++)
             waves.Add(Wave(i + 1, def.waves[i].Select(g => G(prefabs[g.enemy], g.count, g.interval, g.delay)).ToArray()));
@@ -532,7 +533,7 @@ public static class SceneBuilder
         return new TurretUpgrades.Track { name = s.Name, kind = kind, baseCost = s.Price, levels = levels };
     }
 
-    static Transform MakeEnemy(MapDefinition.EnemySpec spec, Material m, bool route)
+    static Transform MakeEnemy(MapDefinition.EnemySpec spec, Material m, bool route, Transform splitChild)
     {
         string name = spec.name;
         float scale = spec.scale;
@@ -542,6 +543,7 @@ public static class SceneBuilder
         go.tag = "Enemy";
         go.GetComponent<Renderer>().sharedMaterial = m;
         ArtAssembler.DressEnemy(go, spec.artRole, scale);
+        if (RobotSpec.For(name) != null) ArtAssembler.DressSpecial(go, name);
         go.transform.localScale = Vector3.one * scale;
         var e = go.AddComponent<Enemies>();
         e.health = spec.hp;
@@ -551,6 +553,9 @@ public static class SceneBuilder
         if (AttackSpec.For(name) != null) MakeAttacker(go, name, scale);
         if (route) go.AddComponent<RouteMovement>();   // campaign: follows its own route, never the static WayPoints
         else go.AddComponent<EnemyMovement>();
+        if (name == RobotSpec.MedicName)
+            go.AddComponent<HealAura>().ring = ArtAssembler.HealRing(go.transform, HealRules.Range / scale, scale).gameObject;
+        if (name == RobotSpec.SplitterName) go.AddComponent<SplitOnDeath>().child = splitChild;
 
         // world-space health bar
         var cgo = new GameObject("HealthBar", typeof(RectTransform), typeof(Canvas));
@@ -588,8 +593,17 @@ public static class SceneBuilder
         return Save(go, name).transform;
     }
 
-    /// <summary>A turret attacker: the robot model repainted red with a gun on its back, and the warning line material.</summary>
+    /// <summary>A turret attacker with its warning line material. The Raider is also repainted red with a gun on its back.</summary>
     static void MakeAttacker(GameObject go, string name, float scale)
+    {
+        Material warning = Mat("AimLine", new Color(1f, 0.18f, 0.12f), "Universal Render Pipeline/Unlit");
+        if (name == AttackSpec.RaiderName) DressRaider(go, name, scale, warning);
+        var attacker = go.AddComponent<TurretAttacker>();
+        attacker.enemyName = name;
+        attacker.warning = warning;
+    }
+
+    static void DressRaider(GameObject go, string name, float scale, Material warning)
     {
         var painted = new Dictionary<Material, Material>();
         foreach (Renderer r in go.transform.Find("Visual").GetComponentsInChildren<Renderer>(true))
@@ -610,12 +624,8 @@ public static class SceneBuilder
             }
             r.sharedMaterials = materials;
         }
-        Material warning = Mat("AimLine", new Color(1f, 0.18f, 0.12f), "Universal Render Pipeline/Unlit");
         Prim(PrimitiveType.Cube, "Gun", go.transform, new Vector3(0f, 1.25f, 0.25f) / scale,
             new Vector3(0.22f, 0.22f, 1.1f) / scale, warning, true);
-        var attacker = go.AddComponent<TurretAttacker>();
-        attacker.enemyName = name;
-        attacker.warning = warning;
     }
 
     static TurretBlueprint Blueprint(Transform parent, string name, GameObject prefab, int cost)

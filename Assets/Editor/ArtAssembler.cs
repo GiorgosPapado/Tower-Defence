@@ -365,6 +365,62 @@ public static class ArtAssembler
         return true;
     }
 
+    /// <summary>
+    /// Campaign robots with a special power, on top of the model DressEnemy gave them: a green drone with a dish (Medic),
+    /// an orange robot carrying mines (Splitter), a rust-red walker with launcher tubes (Siege walker).
+    /// </summary>
+    public static void DressSpecial(GameObject root, string enemy)
+    {
+        Transform visual = root.transform.Find("Visual");
+        if (visual == null) return;
+        GameObject body = visual.GetChild(0).gameObject;
+        Bounds size = ArtLibrary.Measure(body);
+        float top = size.max.y;
+        if (enemy == RobotSpec.MedicName)
+        {
+            var paint = new Color(0.55f, 1f, 0.70f);
+            var glow = new Color(0.1f, 1.6f, 0.5f);
+            ArtLibrary.Tint(body, "Medic", paint, glow);
+            ArtLibrary.Tint(Fitting(visual, "prop.dish", 1.1f, new Vector3(0f, top + 0.3f, -0.1f), new Vector3(0f, 180f, 0f), Vector3.one),
+                "MedicDish", paint, glow);
+        }
+        else if (enemy == RobotSpec.SplitterName)
+        {
+            var paint = new Color(1f, 0.62f, 0.25f);
+            var glow = new Color(1.8f, 0.6f, 0.05f);
+            ArtLibrary.Tint(body, "Splitter", paint, glow);
+            for (int i = 0; i < SplitRules.ChildCount; i++)
+                ArtLibrary.Tint(Fitting(visual, "prop.mine", 0.75f, Quaternion.Euler(0f, 60f + 120f * i, 0f) * new Vector3(0f, top + 0.05f, 0.45f),
+                    Vector3.zero, Vector3.one), "SplitterMine", paint, glow);
+        }
+        else
+        {
+            var paint = new Color(1f, 0.42f, 0.36f);
+            var glow = new Color(1.6f, 0.15f, 0.05f);
+            ArtLibrary.Tint(visual.gameObject, "Siege", paint, glow);
+            Material tube = ArtLibrary.Lit("SiegeTube", new Color(0.20f, 0.10f, 0.10f));
+            Material tip = ArtLibrary.Emit(ArtLibrary.Lit("SiegeTip", new Color(0.05f, 0.05f, 0.06f)), glow);
+            foreach (float x in new[] { -0.6f, 0.6f })
+                foreach (float y in new[] { 0.15f, 0.5f })
+                {
+                    ArtLibrary.Part(visual, "Tube", ArtLibrary.Prism(10, 1f), tube, new Vector3(x, top + y, -0.6f), new Vector3(0.34f, 1.3f, 0.34f),
+                        new Vector3(78f, 0f, 0f));
+                    ArtLibrary.Part(visual, "Tip", ArtLibrary.Prism(8, 0.2f), tip, new Vector3(x, top + y + 0.27f, 0.67f), new Vector3(0.24f, 0.24f, 0.24f),
+                        new Vector3(78f, 0f, 0f));
+                }
+        }
+    }
+
+    /// <summary>A thin ring on the road that shows how far a Medic heals; radius in the robot's own scale.</summary>
+    public static Renderer HealRing(Transform root, float radius, float scale)
+    {
+        Renderer ring = ArtLibrary.Part(root, "Heal ring", ArtLibrary.Ring(32, 0.96f), ArtLibrary.Glow("HealRing", new Color(0.1f, 1.1f, 0.4f, 0.8f)),
+            new Vector3(0f, (RoadTop - LaneHeight + 0.35f) / scale, 0f), new Vector3(radius * 2f, 1f, radius * 2f));
+        ring.shadowCastingMode = ShadowCastingMode.Off;
+        ring.receiveShadows = false;
+        return ring;
+    }
+
     // ---------- enemy fittings: pack parts in muted paint, visual only ----------
 
     // A pack model hung on an enemy. It is fitted before it is parented, then turned and stretched as one piece.
