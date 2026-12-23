@@ -5,8 +5,8 @@ using UnityEngine;
 
 /// <summary>
 /// Campaign only: what a built turret has cost so far and what it can become. Building and upgrading take time (TurretCondition);
-/// a finished upgrade swaps the pad's turret for the next level prefab (so Turret and Bullet stay as they are), selling refunds <see cref="SellPercent"/> percent of all
-/// money spent on that pad's turret, and the targeting mode is the existing Turret.priority on the instance.
+/// a finished upgrade swaps the pad's turret for the next level prefab (so Turret and Bullet stay as they are), selling refunds a share of all
+/// money spent on that pad's turret, scaled by its health (TurretRules.SellValue), and the targeting mode is the existing Turret.priority on the instance.
 /// A turret is recorded when BuildManager raises TurretBuilt; BuildManager and Node are used as they are.
 /// </summary>
 public class TurretUpgrades : MonoBehaviour
@@ -34,7 +34,6 @@ public class TurretUpgrades : MonoBehaviour
     }
 
     public const int MaxLevel = 3;
-    public const int SellPercent = 70;
 
     /// <summary>Percent of the base price paid to reach level 2 and level 3.</summary>
     private static readonly int[] UpgradePercent = { 0, 60, 90 };
@@ -66,7 +65,6 @@ public class TurretUpgrades : MonoBehaviour
         return Mathf.RoundToInt(baseCost * UpgradePercent[toLevel - 1] / 100f);
     }
 
-    public static int SellValue(int spent) { return spent * SellPercent / 100; }
     public static float Damage(int baseDamage, int level) { return Mathf.Round(baseDamage * DamageFactor[level - 1]); }
     public static float Range(float baseRange, int level) { return baseRange * RangeFactor[level - 1]; }
     public static float Rate(float baseRate, int level) { return baseRate * RateFactor[level - 1]; }
@@ -193,7 +191,7 @@ public class TurretUpgrades : MonoBehaviour
         return e == null ? 0 : e.condition.SellValue;
     }
 
-    /// <summary>Removes the turret and pays <see cref="SellPercent"/> percent of everything spent on it. The pad can be built on again.</summary>
+    /// <summary>Removes the turret and pays its sell value (<see cref="TurretRules.SellValue"/>). The pad can be built on again.</summary>
     public bool Sell(Node node)
     {
         Entry e = Get(node);

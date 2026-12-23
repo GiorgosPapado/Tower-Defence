@@ -118,7 +118,11 @@ public class CampaignDecisionPlayTests
                 Assert.LessOrEqual(panel.body.textBounds.max.x, panel.body.rectTransform.rect.xMax + 0.5f, "too wide");
                 Assert.LessOrEqual(panel.body.preferredHeight, panel.body.rectTransform.rect.height + 0.5f, "too tall");
             }
+            Time.timeScale = 0f;   // no wave meanwhile
+            yield return new WaitForSecondsRealtime(1f);   // Sell pauses after a step finishes
+            yield return null;
             panel.Sell();
+            Assert.IsNull(pad2.turret);
         }
     }
 
@@ -209,6 +213,9 @@ public class CampaignDecisionPlayTests
         StringAssert.Contains("First", panel.targetLabel.text);
         Assert.AreEqual(TargetPriority.First, pad2.turret.GetComponent<Turret>().priority);
 
+        Time.timeScale = 0f;   // no wave meanwhile
+        yield return new WaitForSecondsRealtime(1f);   // Sell pauses after a step finishes
+        yield return null;
         panel.sellButton.onClick.Invoke();
         Assert.AreEqual(840 + 112, PlayerStats.Money);
         yield return null;

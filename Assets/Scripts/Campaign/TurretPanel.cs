@@ -20,7 +20,13 @@ public class TurretPanel : MonoBehaviour
     public TMP_Text upgradeLabel, repairLabel, targetLabel, sellLabel;
 
     private readonly RaycastHit[] hits = new RaycastHit[16];
+    /// <summary>Real seconds Sell stays off after the button stops being Cancel.</summary>
+    private const float SellPause = 0.6f;
+
     private Node selected;
+    private TurretCondition shown;   // what the button was last drawn for
+    private bool shownBusy, sellBlocked;
+    private float sellFrom;
 
     public Node Selected { get { return selected; } }
     public bool IsOpen { get { return selected != null; } }
@@ -54,6 +60,9 @@ public class TurretPanel : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)) selected = null;
         else if (Input.GetMouseButtonDown(0) && !OverUi() && Camera.main != null && Time.timeScale > 0f && !GameManager.gameEnded)
             Select(NodeAt(Camera.main.ScreenPointToRay(Input.mousePosition)));
+        // a press that began on Cancel must be let go before Sell comes on
+        if (sellBlocked && Time.unscaledTime >= sellFrom && !Input.GetMouseButton(0) && !Input.GetMouseButtonUp(0))
+            sellBlocked = false;
         Refresh();
     }
 
@@ -85,6 +94,8 @@ public class TurretPanel : MonoBehaviour
         if (selected == null || GameManager.gameEnded) return;
         // while building or upgrading this button is Cancel
         if (upgrades.TryCancel(selected)) { Refresh(); return; }
+        Refresh();   // sees a step that finished after the button was drawn
+        if (sellBlocked) return;
         upgrades.Sell(selected);
         selected = null;
         Refresh();
@@ -137,7 +148,7 @@ public class TurretPanel : MonoBehaviour
         TurretUpgrades.Entry e = selected != null ? upgrades.Get(selected) : null;
         if (e == null) selected = null;
         if (root != null && root.activeSelf != (e != null)) root.SetActive(e != null);
-        if (e == null) return;
+        if (e == null) { shown = null; return; }
 
         title.text = e.track.name + "  LV " + e.level;
         body.text = Table(e.turret, e.level < TurretUpgrades.MaxLevel ? e.track.levels[e.level] : null);
@@ -145,6 +156,7 @@ public class TurretPanel : MonoBehaviour
         int cost = upgrades.NextCost(selected);
         TurretCondition c = e.condition;
         bool busy = !c.CanAct;
+        BlockSellAfterCancel(c, busy);
         int left = Mathf.CeilToInt(c.SecondsLeft);
         body.text += "\nHealth<pos=45%>" + Mathf.CeilToInt(c.Health) + " / " + Mathf.CeilToInt(c.MaxHealth);
         int repair = c.RepairCost;
@@ -159,5 +171,19 @@ public class TurretPanel : MonoBehaviour
         upgradeButton.interactable = !busy && cost > 0 && PlayerStats.Money >= cost && !GameManager.gameEnded;
         targetLabel.text = "Target: " + TurretUpgrades.ModeName(e.turret.GetComponent<Turret>().priority);
         sellLabel.text = busy ? "Cancel  +$" + c.CancelValue : "Sell  +$" + c.SellValue;
+        sellButton.interactable = busy || !sellBlocked;
+    }
+
+    // one button is Cancel and Sell: when Cancel turns into Sell, Sell waits, so a late or double click cannot sell
+    private void BlockSellAfterCancel(TurretCondition c, bool busy)
+    {
+        if (busy || c != shown) sellBlocked = false;
+        else if (shownBusy)
+        {
+            sellBlocked = true;
+            sellFrom = Time.unscaledTime + SellPause;
+        }
+        shown = c;
+        shownBusy = busy;
     }
 }

@@ -4,11 +4,11 @@ Gzip build; bytes on disk equal bytes transferred. Written by `PortalBuilder.Bui
 
 | File | Bytes |
 |---|---|
-| `Build/Portal.wasm.unityweb` | 6769167 |
-| `Build/Portal.data.unityweb` | 6441806 |
+| `Build/Portal.wasm.unityweb` | 6768470 |
+| `Build/Portal.data.unityweb` | 6442133 |
 | `Build/Portal.framework.js.unityweb` | 74384 |
 | `Build/Portal.loader.js` | 41128 |
 | `index.html` | 3964 |
-| **Total** | **13330449** |
+| **Total** | **13330079** |
 
 Budget 15.000.000 bytes: within.

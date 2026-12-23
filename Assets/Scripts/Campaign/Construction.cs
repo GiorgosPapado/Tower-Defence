@@ -33,6 +33,7 @@ public class Construction : MonoBehaviour
     {
         if (upgrades == null) return;
         upgrades.Advance(node, Time.deltaTime);
+        if (!isActiveAndEnabled) return;   // a finished upgrade replaced this turret; the new one has its own bar
         ShowHealth();
     }
 

@@ -69,6 +69,33 @@ public class TurretHealthPlayTests
     }
 
     [UnityTest]
+    public IEnumerator A_Damaged_Turret_Has_One_Bar_After_Its_Upgrade_And_None_After_Its_Sale()
+    {
+        yield return Load();
+        FirstWaveGate.Current.Release();
+        Object.FindFirstObjectByType<WaveSpawner>().enabled = false;
+        Build();
+        upgrades.Advance(pad, 100f);
+        upgrades.Hit(pad, 40f);
+        Assert.IsTrue(upgrades.TryUpgrade(pad));
+
+        // the turret's own Update finishes the upgrade, as in the game
+        Time.timeScale = SimClock.DefaultTimeScale;
+        for (int i = 0; i < 300 && upgrades.Get(pad).level < 2; i++) yield return null;
+        Assert.AreEqual(2, upgrades.Get(pad).level);
+        yield return null;
+        yield return null;
+        Assert.AreEqual(1, Bars(), "only the new turret's bar");
+
+        Assert.IsTrue(upgrades.Sell(pad));
+        yield return null;
+        yield return null;
+        Assert.AreEqual(0, Bars(), "the bar goes with the turret");
+    }
+
+    private static int Bars() { return Object.FindObjectsByType<TurretHealth>(FindObjectsSortMode.None).Length; }
+
+    [UnityTest]
     public IEnumerator A_Destroyed_Turret_Frees_Its_Pad_And_Pays_Salvage()
     {
         yield return Load();

@@ -138,6 +138,45 @@ public class BuildTimePlayTests
     }
 
     [UnityTest]
+    public IEnumerator A_Cancel_Click_Never_Sells_When_The_Step_Has_Just_Finished()
+    {
+        yield return Load();
+        Time.timeScale = 0f;   // no wave during the real-time waits; the pause must run on real time
+        var panel = Object.FindFirstObjectByType<TurretPanel>();
+        Build(shop.standardTurret);
+        panel.Select(pad);
+        StringAssert.Contains("Cancel", panel.sellLabel.text);
+        upgrades.Advance(pad, 100f);
+        panel.sellButton.onClick.Invoke();   // the label still says Cancel
+        Assert.IsNotNull(pad.turret, "the click was meant as Cancel");
+        Assert.AreEqual(900, PlayerStats.Money);
+        yield return null;
+        StringAssert.Contains("Sell", panel.sellLabel.text);
+        Assert.IsFalse(panel.sellButton.interactable, "shown disabled for a moment");
+        panel.sellButton.onClick.Invoke();
+        Assert.IsNotNull(pad.turret, "too soon after the change");
+
+        yield return new WaitForSecondsRealtime(1f);
+        yield return null;
+        Assert.IsTrue(panel.sellButton.interactable);
+
+        // a double click on Cancel must not sell the turret either
+        Assert.IsTrue(upgrades.TryUpgrade(pad));
+        yield return null;
+        Assert.IsTrue(panel.sellButton.interactable, "Cancel is always on");
+        panel.sellButton.onClick.Invoke();
+        panel.sellButton.onClick.Invoke();
+        Assert.IsNotNull(pad.turret);
+        Assert.AreEqual(900, PlayerStats.Money);
+
+        yield return new WaitForSecondsRealtime(1f);
+        yield return null;
+        panel.sellButton.onClick.Invoke();
+        Assert.IsNull(pad.turret, "a real Sell click still sells");
+        Assert.AreEqual(970, PlayerStats.Money);
+    }
+
+    [UnityTest]
     public IEnumerator Timers_Stop_On_Pause_And_Follow_Game_Speed()
     {
         yield return Load();
