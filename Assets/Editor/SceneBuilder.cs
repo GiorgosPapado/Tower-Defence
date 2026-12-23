@@ -521,7 +521,7 @@ public static class SceneBuilder
     {
         TurretStats s = TurretStats.For(kind);
         Material accent = Mat(art, colour);
-        ArtLibrary.Emit(accent, colour * 2.5f);
+        ArtLibrary.Emit(accent, colour * 0.6f);
         var levels = new GameObject[TurretUpgrades.MaxLevel];
         for (int level = 1; level <= levels.Length; level++)
         {

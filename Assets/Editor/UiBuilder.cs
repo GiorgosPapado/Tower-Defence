@@ -128,7 +128,7 @@ public static class UiBuilder
             case CampaignTurret.Missile: return ("Missile", "Splash on groups", "", UiSprites.Missile(), Theme.Missile);
             case CampaignTurret.Laser: return ("Laser", "Beam that slows", "", UiSprites.Laser(), Theme.Laser);
             case CampaignTurret.Railgun:
-                return ("Railgun", "One heavy shot", "One heavy shot at very long range. Pierces armour.", UiSprites.Railgun(), Theme.Railgun);
+                return ("Railgun", "One heavy shot", "One heavy shot at very long range. Strong on armour.", UiSprites.Railgun(), Theme.Railgun);
             case CampaignTurret.RepairStation:
                 return ("Repair", "Heals turrets", "Heals finished turrets near it, all the time.", UiSprites.Repair(), Theme.Repair);
             case CampaignTurret.Frost:

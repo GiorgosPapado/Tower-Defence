@@ -59,3 +59,20 @@ its own enemy list with the pre-retune health. No repairs in the scripted orders
 | Stated build (lives left) | wins with 6, 6, 6 (was 7, 6, 6) |
 | South arm only | loses (wave 5) |
 | North arm only | loses (wave 5) |
+
+## New turrets (gameplay phase 4)
+
+Map2 now also offers the Repair station ($150) and the Railgun ($300). Waves, prices and the stated builds are unchanged,
+and the stated builds use neither. The Frost tower ($175) is built and tested but no map lists it before Map3.
+
+Counters (`TurretCounterTests`): one wave of one robot type on Map1's road, dice off, seeds 1-3, the same result on every seed.
+
+| Build, money | Loses to | Stops without a leak |
+|---|---|---|
+| 6 Standards, $600 | 12 Plated | 24 Swarm |
+| 3 Missiles, $600 | 14 Runners | 14 Swarm |
+| 3 Lasers, $750 | 50 Swarm, 0.12 s apart | 6 Plated |
+| 3 Railguns, $900 | 24 Swarm | 6 Plated; 3 Tanks |
+
+Open for the balance phase: Lasers only lose to a very dense swarm (they stopped 24 Swarm at 0.25 s, seed 1), and 3
+Railguns stopped 6 Raiders without a leak (seed 1), so the Raider is not yet a counter to the Railgun.
