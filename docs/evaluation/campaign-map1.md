@@ -72,3 +72,21 @@ Tank 500 -> 460, Boss 1400 -> 1300). Start money stays 300. After build time the
 Standard-only spam still loses (seeds 1-3); the stated build now wins with 3, 3, 3.
 Raising money instead (350) would have let a player clear all rubble and still afford a turret. Map2 keeps the old
 health values. No Raider appears on Map1.
+
+## Dice (gameplay phase 3)
+
+Each face was forced on all three rolls (waves 3, 6 and 9), seeds 1-3, with the stated builds of Map1 and Map2.
+
+Retune: Hardened armour bonus **+10 -> +5**. At +10 the stated build lost on every seed of both maps (Map1 at wave 6,
+Map2 at wave 6 or 9). No map, price or enemy number changed.
+
+| Forced face | Map1 lives left (seeds 1, 2, 3) | Map2 lives left (seeds 1, 2, 3) |
+|---|---|---|
+| Overdrive | 3, 3, 2 | 2, 2, 2 |
+| Hardened (+5) | 2, 3, 2 | 2, 2, 1 |
+| Regeneration | 2, 5, 5 | 6, 5, 3 |
+| Short circuit | 4, 4, 4 | 10, 10, 10 |
+| Rust | 5, 5, 5 | 10, 10, 10 |
+| Supply drop | 6, 6, 6 | 9, 9, 9 |
+
+The bad faces leave a small margin when all three rolls show them. A real run rerolls or meets a mix. Balance is phase 6.
