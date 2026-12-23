@@ -222,8 +222,7 @@ public static class SceneBuilder
         {
             gm.AddComponent<CampaignRules>().mapId = def.id;
             upgrades = gm.AddComponent<TurretUpgrades>();
-            upgrades.tracks = MapUnlocks.For(def.id).Select(k => kit.tracks.FirstOrDefault(t => t.kind == k))
-                .Where(t => t != null).ToArray();
+            upgrades.tracks = MapUnlocks.For(def.id).Select(k => kit.tracks.First(t => t.kind == k)).ToArray();
             callBonus = gm.AddComponent<WaveCallBonus>();
             callBonus.spawner = spawner;
         }
@@ -419,7 +418,7 @@ public static class SceneBuilder
     }
 
     static GameObject MakeTurret(string name, Material body, Material accent, GameObject bullet, float range, float rate,
-        bool laser, int dps, Material beam, int level = 1)
+        bool laser, int dps, Material beam, int level = 1, System.Type field = null)
     {
         var root = new GameObject(level > 1 ? name + "_L" + level : name);
         var head = new GameObject("Head").transform;
@@ -457,6 +456,11 @@ public static class SceneBuilder
             t.lineRenderer = lr;
             t.damageOverTime = dps;
             t.slowPct = 0.5f;
+        }
+        if (field != null)
+        {
+            root.AddComponent(field);
+            t.enabled = false;
         }
         return Save(root, root.name);
     }
@@ -504,13 +508,16 @@ public static class SceneBuilder
             tracks.Add(new TurretUpgrades.Track { name = s.name,
                 kind = (CampaignTurret)System.Enum.Parse(typeof(CampaignTurret), s.name), baseCost = s.cost, levels = levels });
         }
+        tracks.Add(NewTrack(kit, CampaignTurret.RepairStation, "RepairTurret", new Color(0.35f, 0.85f, 0.45f), typeof(RepairField)));
         tracks.Add(NewTrack(kit, CampaignTurret.Railgun, "RailgunTurret", new Color(0.62f, 0.45f, 0.95f)));
+        tracks.Add(NewTrack(kit, CampaignTurret.Frost, "FrostTurret", new Color(0.60f, 0.82f, 0.95f), typeof(SlowField)));
         dir = Gen;
         return tracks.ToArray();
     }
 
-    /// <summary>The three prefabs of a turret that only the campaign has; its numbers are in TurretStats.</summary>
-    static TurretUpgrades.Track NewTrack(Kit kit, CampaignTurret kind, string art, Color colour)
+    /// <summary>The three prefabs of a turret that only the campaign has; its numbers are in TurretStats. A support turret has
+    /// its field instead of a gun: the Turret component stays (range, pads and panel read it) but is off.</summary>
+    static TurretUpgrades.Track NewTrack(Kit kit, CampaignTurret kind, string art, Color colour, System.Type field = null)
     {
         TurretStats s = TurretStats.For(kind);
         Material accent = Mat(art, colour);
@@ -518,9 +525,9 @@ public static class SceneBuilder
         var levels = new GameObject[TurretUpgrades.MaxLevel];
         for (int level = 1; level <= levels.Length; level++)
         {
-            GameObject bullet = MakeBullet(art.Replace("Turret", "") + "Shot" + (level > 1 ? "_L" + level : ""), accent, 0.5f,
-                (int)s.Damage(level), 0f, kit.impact);
-            levels[level - 1] = MakeTurret(art, kit.dark, accent, bullet, s.Range(level), s.FireRate(level), false, 0, kit.beam, level);
+            GameObject bullet = field != null ? null : MakeBullet(art.Replace("Turret", "") + "Shot" + (level > 1 ? "_L" + level : ""),
+                accent, 0.5f, (int)s.Damage(level), 0f, kit.impact);
+            levels[level - 1] = MakeTurret(art, kit.dark, accent, bullet, s.Range(level), s.FireRate(level), false, 0, kit.beam, level, field);
         }
         return new TurretUpgrades.Track { name = s.Name, kind = kind, baseCost = s.Price, levels = levels };
     }

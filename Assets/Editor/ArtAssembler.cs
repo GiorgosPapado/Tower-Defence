@@ -163,6 +163,8 @@ public static class ArtAssembler
             case "Laser": return new Color(0.1f, 1.8f, 2.6f);
             case "Missile": return new Color(2.6f, 0.25f, 0.12f);
             case "Railgun": return new Color(1.3f, 0.6f, 2.6f);
+            case "Repair": return new Color(0.3f, 2.2f, 0.6f);
+            case "Frost": return new Color(1.1f, 1.7f, 2.4f);
             default: return new Color(2.4f, 1.2f, 0.15f);
         }
     }
@@ -198,6 +200,9 @@ public static class ArtAssembler
             return true;
         }
 
+        if (kind == "Repair") { RepairFittings(head, accent, hdr); return true; }
+        if (kind == "Frost") { FrostFittings(head, hdr); return true; }
+
         ArtLibrary.Part(head, "Mount", cube, Metal(), new Vector3(0f, -0.08f, -0.12f), new Vector3(0.46f, 0.34f, 0.7f));
         if (laser)
         {
@@ -224,6 +229,31 @@ public static class ArtAssembler
             ArtLibrary.Part(head, "Sight", cube, accent, new Vector3(0f, 0.16f, -0.2f), new Vector3(0.16f, 0.07f, 0.16f));
         }
         return true;
+    }
+
+    // a supply crate with a lit cross towards the camera and a dish on top
+    static void RepairFittings(Transform head, Material accent, Color glow)
+    {
+        var paint = new Color(0.62f, 0.86f, 0.66f);
+        ArtLibrary.Tint(Fitting(head, "prop.crate", 0.95f, new Vector3(0f, 0.1f, 0f), Vector3.zero, Vector3.one), "RepairCrate", paint, glow * 0.4f);
+        ArtLibrary.Tint(Fitting(head, "prop.dish", 1.0f, new Vector3(0f, 0.85f, 0.1f), new Vector3(0f, 180f, 0f), Vector3.one),
+            "RepairDish", paint * 1.2f, glow * 0.4f);
+        ArtLibrary.Part(head, "Cross", ArtLibrary.Cube(), accent, new Vector3(0f, 0.12f, -0.52f), new Vector3(0.44f, 0.13f, 0.05f));
+        ArtLibrary.Part(head, "Cross", ArtLibrary.Cube(), accent, new Vector3(0f, 0.12f, -0.52f), new Vector3(0.13f, 0.44f, 0.05f));
+    }
+
+    // one tall ice crystal in a ring of small ones that lean out
+    static void FrostFittings(Transform head, Color glow)
+    {
+        Material ice = ArtLibrary.Emit(ArtLibrary.Lit("FrostShard", new Color(0.35f, 0.62f, 0.85f)), glow * 0.18f);
+        for (int i = 0; i < 6; i++)
+        {
+            bool tall = i == 5;
+            Quaternion turn = Quaternion.Euler(0f, 72f * i, 0f);
+            GameObject crystal = Fitting(head, "decor.crystal1", tall ? 1.0f : 0.6f, turn * new Vector3(0f, tall ? 0.45f : 0.05f, tall ? 0f : 0.42f),
+                new Vector3(tall ? 0f : 28f, 72f * i, 0f), new Vector3(0.8f, 1.8f, 0.8f));
+            foreach (Renderer r in crystal.GetComponentsInChildren<Renderer>()) r.sharedMaterial = ice;
+        }
     }
 
     static void DressBase(Transform root, Material accent, Color hdr, string name)

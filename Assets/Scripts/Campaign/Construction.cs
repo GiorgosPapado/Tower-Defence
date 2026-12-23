@@ -63,7 +63,7 @@ public class Construction : MonoBehaviour
     {
         bool act = condition.CanAct;
         Turret turret = GetComponent<Turret>();
-        turret.enabled = act;
+        turret.enabled = act && TurretStats.Fires(condition.Spec.Kind);
         if (!act && turret.lineRenderer != null) turret.lineRenderer.enabled = false;
         SetDimmed(!act);
         ShowHealth();

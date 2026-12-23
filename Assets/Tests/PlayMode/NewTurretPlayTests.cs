@@ -91,6 +91,71 @@ public class NewTurretPlayTests
     }
 
     [UnityTest]
+    public IEnumerator The_Frost_Tower_Slows_All_In_Range_Once_Built_And_Never_Weakens_A_Laser()
+    {
+        yield return Load();
+        CampaignHarness.OfferAll();   // no map lists it before Map3
+        Node pad = Buy(CampaignTurret.Frost, 8);
+        Enemies a = Dummy(pad.GetBuildPosition() + new Vector3(2f, 0f, 0f)), b = Dummy(pad.GetBuildPosition() + new Vector3(-3f, 0f, 0f));
+        Enemies far = Dummy(pad.GetBuildPosition() + new Vector3(7f, 0f, 0f));
+        yield return GameSeconds(3.7f);
+        Assert.AreEqual(10f, a.speed, "nothing before it is built");
+        yield return GameSeconds(1f);
+        Assert.AreEqual(6.5f, a.speed, 1e-3f);
+        Assert.AreEqual(6.5f, b.speed, 1e-3f);
+        Assert.AreEqual(10f, far.speed);
+        Assert.AreEqual(100000f, a.health, "no damage");
+
+        // a Laser next to it: its target keeps the full 50% in every frame
+        Node laser = Buy(CampaignTurret.Laser, 9);
+        upgrades.Advance(laser, 100f);
+        a.transform.position = laser.GetBuildPosition() + new Vector3(0f, 0f, -2f);
+        yield return GameSeconds(1f);
+        Assert.Less(a.health, 100000f, "the Laser has it");
+        for (int i = 0; i < 60; i++)
+        {
+            Assert.AreEqual(5f, a.speed, 1e-3f, "frame " + i);
+            yield return null;
+        }
+
+        Assert.IsTrue(upgrades.Sell(laser));
+        Assert.IsTrue(upgrades.TryUpgrade(pad));
+        yield return GameSeconds(1f);
+        Assert.AreEqual(10f, b.speed, "no slow while it is upgraded");
+        yield return GameSeconds(4f);
+        Assert.AreEqual(6f, b.speed, 1e-3f, "level 2 slows by 40%");
+    }
+
+    [UnityTest]
+    public IEnumerator The_Repair_Station_Heals_Only_Finished_Turrets_In_Range()
+    {
+        yield return Load();
+        // pads 0, 1 and 2 are 6.7, 0 and 8.5 units from pad 1; pads 6, 8 and 9 stand close together
+        Node station = Buy(CampaignTurret.RepairStation, 8), near = Buy(CampaignTurret.Standard, 9), far = Buy(CampaignTurret.Standard, 0);
+        upgrades.Advance(near, 100f);
+        upgrades.Advance(far, 100f);
+        upgrades.Hit(near, 50f);
+        upgrades.Hit(far, 50f);
+        yield return GameSeconds(3.7f);
+        Assert.AreEqual(50f, upgrades.Get(near).condition.Health, 0.001f, "nothing before it is built");
+        yield return GameSeconds(0.5f);
+        float before = upgrades.Get(near).condition.Health;
+        yield return GameSeconds(2f);
+        Assert.AreEqual(10f, upgrades.Get(near).condition.Health - before, 0.3f, "5 per second");
+        Assert.AreEqual(50f, upgrades.Get(far).condition.Health, 0.001f, "out of range");
+
+        upgrades.Hit(station, 30f);
+        upgrades.Sell(near);
+        Node building = Buy(CampaignTurret.Laser, 9);
+        upgrades.Hit(building, 20f);
+        float unfinished = upgrades.Get(building).condition.Health;
+        yield return GameSeconds(1f);
+        Assert.AreEqual(unfinished, upgrades.Get(building).condition.Health, "not a turret still being built");
+        Assert.AreEqual(70f, upgrades.Get(station).condition.Health, 0.001f, "not itself");
+        Assert.IsFalse(station.turret.GetComponent<Turret>().enabled, "it never shoots");
+    }
+
+    [UnityTest]
     public IEnumerator The_Panel_Shows_Every_Turrets_Weakness_On_One_Line()
     {
         yield return Load();

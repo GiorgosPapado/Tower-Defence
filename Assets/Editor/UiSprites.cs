@@ -51,6 +51,27 @@ public static class UiSprites
             Box(p, new Vector2(4f, 0f), new Vector2(4f, 20f), 2f)), 0);
     }
 
+    /// <summary>A plus sign.</summary>
+    public static Sprite Repair()
+    {
+        return Save("icon_repair", 96, p => Min(Box(p, Vector2.zero, new Vector2(12f, 36f), 4f), Box(p, Vector2.zero, new Vector2(36f, 12f), 4f)), 0);
+    }
+
+    /// <summary>A snowflake: three crossed bars with a small tip on each arm.</summary>
+    public static Sprite Frost()
+    {
+        return Save("icon_frost", 96, p =>
+        {
+            float d = float.MaxValue;
+            for (int i = 0; i < 6; i++)
+            {
+                Vector2 q = Quaternion.Euler(0f, 0f, 60f * i) * p;
+                d = Min(d, Box(q, new Vector2(0f, 20f), new Vector2(3.5f, 20f), 2f), Box(q, new Vector2(0f, 28f), new Vector2(10f, 3f), 2f));
+            }
+            return d;
+        }, 0);
+    }
+
     public static Sprite Heart()
     {
         return Save("icon_heart", 96, p => Mathf.Min(

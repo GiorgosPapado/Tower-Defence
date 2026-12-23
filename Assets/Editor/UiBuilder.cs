@@ -129,6 +129,10 @@ public static class UiBuilder
             case CampaignTurret.Laser: return ("Laser", "Beam that slows", "", UiSprites.Laser(), Theme.Laser);
             case CampaignTurret.Railgun:
                 return ("Railgun", "One heavy shot", "One heavy shot at very long range. Pierces armour.", UiSprites.Railgun(), Theme.Railgun);
+            case CampaignTurret.RepairStation:
+                return ("Repair", "Heals turrets", "Heals finished turrets near it, all the time.", UiSprites.Repair(), Theme.Repair);
+            case CampaignTurret.Frost:
+                return ("Frost", "Slows all near", "Slows every robot near it.", UiSprites.Frost(), Theme.Frost);
             default: throw new System.ArgumentOutOfRangeException(nameof(kind), kind, "no card");
         }
     }
@@ -191,7 +195,7 @@ public static class UiBuilder
     // at map start: the turrets seen here first, with what they are good at and what beats them
     static void NewCard(Transform ui, MapDefinition def, CampaignShop shop)
     {
-        CampaignTurret[] fresh = MapUnlocks.NewOn(def.id).Where(k => shop.Blueprint(k) != null).ToArray();
+        CampaignTurret[] fresh = MapUnlocks.NewOn(def.id).ToArray();
         if (fresh.Length == 0) return;
         const float row = 76f;
         Transform card = Card(ui, "NewTurrets", Top, new Vector2(0f, -196f), new Vector2(560f, 60f + fresh.Length * row));

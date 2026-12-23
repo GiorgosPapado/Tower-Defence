@@ -121,20 +121,25 @@ public class TurretPanel : MonoBehaviour
 
     private static string Number(float value) { return value.ToString("0.#", CultureInfo.InvariantCulture); }
 
-    private static (string name, string value)[] Stats(GameObject prefab)
+    private static (string name, string value)[] Stats(TurretUpgrades.Track track, int level)
     {
-        Turret t = prefab.GetComponent<Turret>();
+        Turret t = track.levels[level - 1].GetComponent<Turret>();
+        if (track.kind == CampaignTurret.RepairStation)
+            return new[] { ("Heals/s", Number(TurretStats.For(track.kind).HealPerSecond(level))), ("Range", Number(t.range)) };
+        if (track.kind == CampaignTurret.Frost)
+            return new[] { ("Slows", Mathf.RoundToInt(TurretStats.For(track.kind).SlowPct(level) * 100f) + "%"), ("Range", Number(t.range)) };
         if (t.useLaser) return new[] { ("Damage/s", Number(t.damageOverTime)), ("Range", Number(t.range)) };
         return new[] { ("Damage", Number(t.bulletPrefab.GetComponent<Bullet>().damage)), ("Range", Number(t.range)),
             ("Shots/s", t.fireRate.ToString("0.##", CultureInfo.InvariantCulture)) };
     }
 
     // one short row per stat with fixed columns, so no line is long enough to wrap
-    private static string Table(GameObject now, GameObject next)
+    private static string Table(TurretUpgrades.Track track, int level)
     {
-        var text = new StringBuilder("<pos=45%>Now<pos=72%>" + (next != null ? "Next" : "Top level"));
-        (string name, string value)[] a = Stats(now);
-        (string name, string value)[] b = next != null ? Stats(next) : null;
+        bool next = level < TurretUpgrades.MaxLevel;
+        var text = new StringBuilder("<pos=45%>Now<pos=72%>" + (next ? "Next" : "Top level"));
+        (string name, string value)[] a = Stats(track, level);
+        (string name, string value)[] b = next ? Stats(track, level + 1) : null;
         for (int i = 0; i < a.Length; i++)
         {
             text.Append('\n').Append(a[i].name).Append("<pos=45%>").Append(a[i].value);
@@ -151,7 +156,7 @@ public class TurretPanel : MonoBehaviour
         if (e == null) { shown = null; return; }
 
         title.text = e.track.name + "  LV " + e.level;
-        body.text = Table(e.turret, e.level < TurretUpgrades.MaxLevel ? e.track.levels[e.level] : null);
+        body.text = Table(e.track, e.level);
 
         weakness.text = TurretWeakness.For(e.track.kind);
 
@@ -171,7 +176,10 @@ public class TurretPanel : MonoBehaviour
             : cost > 0 ? "Upgrade  $" + cost + "  (offline " + c.Spec.SecondsFor(e.level + 1).ToString("0.#", CultureInfo.InvariantCulture) + " s)"
             : "Fully upgraded";
         upgradeButton.interactable = !busy && cost > 0 && PlayerStats.Money >= cost && !GameManager.gameEnded;
-        targetLabel.text = "Target: " + TurretUpgrades.ModeName(e.turret.GetComponent<Turret>().priority);
+        bool aims = TurretStats.Fires(e.track.kind);
+        targetButton.interactable = aims;
+        targetLabel.text = aims ? "Target: " + TurretUpgrades.ModeName(e.turret.GetComponent<Turret>().priority)
+            : e.track.kind == CampaignTurret.Frost ? "Slows all in range" : "Heals all in range";
         sellLabel.text = busy ? "Cancel  +$" + c.CancelValue : "Sell  +$" + c.SellValue;
         sellButton.interactable = busy || !sellBlocked;
     }

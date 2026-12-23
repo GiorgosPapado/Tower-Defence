@@ -12,14 +12,9 @@ using UnityEngine;
 /// </summary>
 public class CampaignShopTests
 {
-    private static readonly CampaignTurret[] New = { CampaignTurret.Railgun };
+    private static readonly CampaignTurret[] New = { CampaignTurret.RepairStation, CampaignTurret.Railgun, CampaignTurret.Frost };
 
     private static IEnumerable<MapDefinition> Maps { get { return MapDefinition.All.Where(m => m.isCampaign); } }
-
-    private static CampaignTurret[] Listed(string map)
-    {
-        return MapUnlocks.For(map).Where(k => k <= CampaignTurret.Laser || New.Contains(k)).ToArray();
-    }
 
     [Test]
     public void Each_Map_Offers_Exactly_Its_Listed_Turrets()
@@ -30,8 +25,8 @@ public class CampaignShopTests
             var shop = Object.FindFirstObjectByType<CampaignShop>();
             var bar = Object.FindFirstObjectByType<CampaignBuildBar>();
             TurretUpgrades.Track[] tracks = Object.FindFirstObjectByType<TurretUpgrades>().tracks;
-            CollectionAssert.AreEqual(Listed(def.id), shop.items.Select(i => i.kind), def.id);
-            CollectionAssert.AreEqual(Listed(def.id), tracks.Select(t => t.kind), def.id);
+            CollectionAssert.AreEqual(MapUnlocks.For(def.id), shop.items.Select(i => i.kind), def.id);
+            CollectionAssert.AreEqual(MapUnlocks.For(def.id), tracks.Select(t => t.kind), def.id);
             Assert.AreSame(shop, bar.shop);
             Assert.AreEqual(shop.items.Length, bar.cards.Length);
             for (int i = 0; i < tracks.Length; i++)
@@ -76,6 +71,9 @@ public class CampaignShopTests
                 Assert.IsEmpty(prefab.GetComponentsInChildren<Collider>(true), label);
                 Assert.Greater(TurretSpec.For(kind).SecondsFor(level), 0f, label);
                 Assert.Greater(TurretSpec.For(kind).MaxHealth(level), 0f, label);
+                Assert.AreEqual(TurretStats.Fires(kind), turret.enabled, label + ": a support turret never shoots");
+                Assert.AreEqual(kind == CampaignTurret.RepairStation, prefab.GetComponent<RepairField>() != null, label);
+                Assert.AreEqual(kind == CampaignTurret.Frost, prefab.GetComponent<SlowField>() != null, label);
                 if (stats.Damage(level) > 0f)
                 {
                     Assert.AreEqual(stats.FireRate(level), turret.fireRate, 1e-4f, label);
@@ -124,7 +122,7 @@ public class CampaignShopTests
         {
             EditorSceneManager.OpenScene(def.scene, OpenSceneMode.Single);
             var card = Object.FindFirstObjectByType<NewTurretCard>(FindObjectsInactive.Include);
-            CampaignTurret[] fresh = MapUnlocks.NewOn(def.id).Intersect(New).ToArray();
+            CampaignTurret[] fresh = MapUnlocks.NewOn(def.id).ToArray();
             Assert.AreEqual(fresh.Length > 0, card != null, def.id);
             if (card == null) continue;
             TMP_Text[] labels = card.GetComponentsInChildren<TMP_Text>(true);

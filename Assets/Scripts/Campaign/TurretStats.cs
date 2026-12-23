@@ -54,6 +54,9 @@ public sealed class TurretStats
         }
     }
 
+    /// <summary>False for the two support turrets, whose Turret component stays off: they never aim or shoot.</summary>
+    public static bool Fires(CampaignTurret kind) { return kind != CampaignTurret.RepairStation && kind != CampaignTurret.Frost; }
+
     public float Range(int level) { CheckLevel(level); return TurretUpgrades.Range(baseRange, level); }
 
     /// <summary>Damage of one shot, before armour.</summary>
