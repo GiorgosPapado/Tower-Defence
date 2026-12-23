@@ -51,3 +51,42 @@ Finding, stated plainly: at lower caps (1250-1500) upgrades alone already match 
 (5 lives), so the mix wins only at the higher cap, where upgrades-only runs out of useful upgrades.
 Upgrades are the stronger lever per dollar on Map1; if playtest 1 shows the map is too easy once players upgrade,
 raise the upgrade prices or lower the level 3 factors in `TurretUpgrades`.
+
+## Build and upgrade time (gameplay phase 1)
+
+Turrets now take 2-5 s to build and are offline 3-7 s while upgrading (`TurretSpec`); the first wave waits for the
+first finished turret. Map numbers and the stated orders are unchanged; seeds 1-3, scripted orders run one after
+another and an upgrade order waits for the turret to be ready.
+
+| Build | Before (lives left) | After (lives left) |
+|---|---|---|
+| Standard-only spam | loses | loses |
+| Stated mixed build | wins with 5, 3, 3 | wins with 2, 2, 2 |
+
+The margin of the stated build is now small. Not retuned; balance is phase 6.
+
+## Turret health (gameplay phase 2)
+
+Retune: Map1 enemy health down about 7% (Grunt 110 -> 102, Swarm 35 -> 32, Runner 70 -> 65, Plated 200 -> 185,
+Tank 500 -> 460, Boss 1400 -> 1300). Start money stays 300. After build time the stated build won with only 2 lives.
+Standard-only spam still loses (seeds 1-3); the stated build now wins with 3, 3, 3.
+Raising money instead (350) would have let a player clear all rubble and still afford a turret. Map2 keeps the old
+health values. No Raider appears on Map1.
+
+## Dice (gameplay phase 3)
+
+Each face was forced on all three rolls (waves 3, 6 and 9), seeds 1-3, with the stated builds of Map1 and Map2.
+
+Retune: Hardened armour bonus **+10 -> +5**. At +10 the stated build lost on every seed of both maps (Map1 at wave 6,
+Map2 at wave 6 or 9). No map, price or enemy number changed.
+
+| Forced face | Map1 lives left (seeds 1, 2, 3) | Map2 lives left (seeds 1, 2, 3) |
+|---|---|---|
+| Overdrive | 3, 3, 2 | 2, 2, 2 |
+| Hardened (+5) | 2, 3, 2 | 2, 2, 1 |
+| Regeneration | 2, 5, 5 | 6, 5, 3 |
+| Short circuit | 4, 4, 4 | 10, 10, 10 |
+| Rust | 5, 5, 5 | 10, 10, 10 |
+| Supply drop | 6, 6, 6 | 9, 9, 9 |
+
+The bad faces leave a small margin when all three rolls show them. A real run rerolls or meets a mix. Balance is phase 6.

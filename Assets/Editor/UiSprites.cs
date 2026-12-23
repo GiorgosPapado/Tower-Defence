@@ -54,6 +54,27 @@ public static class UiSprites
         return Save("icon_coin", 96, p => Mathf.Min(Mathf.Abs(p.magnitude - 34f) - 5f, Box(p, Vector2.zero, new Vector2(6f, 17f), 3f)), 0);
     }
 
+    /// <summary>A die face, 1 to 6: a rounded square with the pips cut out.</summary>
+    public static Sprite Die(int face)
+    {
+        var pips = new System.Collections.Generic.List<Vector2>();
+        if (face % 2 == 1) pips.Add(Vector2.zero);
+        if (face >= 2) { pips.Add(new Vector2(-16f, 16f)); pips.Add(new Vector2(16f, -16f)); }
+        if (face >= 4) { pips.Add(new Vector2(16f, 16f)); pips.Add(new Vector2(-16f, -16f)); }
+        if (face == 6) { pips.Add(new Vector2(-16f, 0f)); pips.Add(new Vector2(16f, 0f)); }
+        return Save("die" + face, 64, p =>
+        {
+            float d = Box(p, Vector2.zero, new Vector2(31f, 31f), 12f);
+            foreach (Vector2 pip in pips) d = Mathf.Max(d, 6f - (p - pip).magnitude);
+            return d;
+        }, 0);
+    }
+
+    public static Sprite Ring()
+    {
+        return Save("ring", 96, p => Mathf.Abs(p.magnitude - 39f) - 7f, 0);
+    }
+
     public static Sprite Pause()
     {
         return Save("icon_pause", 96, p => Min(Box(p, new Vector2(-15f, 0f), new Vector2(8f, 30f), 2f),

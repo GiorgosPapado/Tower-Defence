@@ -482,7 +482,8 @@ public static class SceneBuilder
                 levels[level - 1] = MakeTurret(s.art, s.body, s.accent, bullet, TurretUpgrades.Range(s.range, level),
                     TurretUpgrades.Rate(s.rate, level), s.laser, s.laser ? (int)TurretUpgrades.Damage(s.damage, level) : 0, kit.beam, level);
             }
-            tracks.Add(new TurretUpgrades.Track { name = s.name, baseCost = s.cost, levels = levels });
+            tracks.Add(new TurretUpgrades.Track { name = s.name,
+                kind = (CampaignTurret)System.Enum.Parse(typeof(CampaignTurret), s.name), baseCost = s.cost, levels = levels });
         }
         return tracks.ToArray();
     }
@@ -503,6 +504,7 @@ public static class SceneBuilder
         e.startSpeed = spec.speed;
         e.value = spec.value;
         e.armor = spec.armor;
+        if (AttackSpec.For(name) != null) MakeAttacker(go, name, scale);
         if (route) go.AddComponent<RouteMovement>();   // campaign: follows its own route, never the static WayPoints
         else go.AddComponent<EnemyMovement>();
 
@@ -540,6 +542,36 @@ public static class SceneBuilder
         cgo.AddComponent<HealthBarStyle>().fill = fillImg;
 
         return Save(go, name).transform;
+    }
+
+    /// <summary>A turret attacker: the robot model repainted red with a gun on its back, and the warning line material.</summary>
+    static void MakeAttacker(GameObject go, string name, float scale)
+    {
+        var painted = new Dictionary<Material, Material>();
+        foreach (Renderer r in go.transform.Find("Visual").GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] materials = r.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                Material source = materials[i];
+                if (source == null || !source.HasProperty("_BaseColor")) continue;
+                if (!painted.TryGetValue(source, out Material copy))
+                {
+                    copy = new Material(source);
+                    copy.SetColor("_BaseColor", source.GetColor("_BaseColor") * new Color(1f, 0.35f, 0.4f));
+                    AssetDatabase.CreateAsset(copy, dir + "/Materials/" + name + "_" + source.name + ".mat");
+                    painted[source] = copy;
+                }
+                materials[i] = copy;
+            }
+            r.sharedMaterials = materials;
+        }
+        Material warning = Mat("AimLine", new Color(1f, 0.18f, 0.12f), "Universal Render Pipeline/Unlit");
+        Prim(PrimitiveType.Cube, "Gun", go.transform, new Vector3(0f, 1.25f, 0.25f) / scale,
+            new Vector3(0.22f, 0.22f, 1.1f) / scale, warning, true);
+        var attacker = go.AddComponent<TurretAttacker>();
+        attacker.enemyName = name;
+        attacker.warning = warning;
     }
 
     static TurretBlueprint Blueprint(Transform parent, string name, GameObject prefab, int cost)

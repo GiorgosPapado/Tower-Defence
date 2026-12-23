@@ -31,6 +31,12 @@ public class RouteMovement : MonoBehaviour
         enemy.distanceToGoal = route.Remaining(transform.position, next);
     }
 
+    // after every Awake, so the wave die changes the robot's final numbers
+    private void Start()
+    {
+        if (DicePanel.Current != null) DicePanel.Current.Apply(enemy);
+    }
+
     private void Update()
     {
         if (enemy.IsDead) return;

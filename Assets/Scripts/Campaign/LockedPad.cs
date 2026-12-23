@@ -38,6 +38,8 @@ public class LockedPad : MonoBehaviour
     /// </summary>
     public bool WouldStrand()
     {
+        // a turret already on a pad (still building) can be cancelled for a full refund, so it strands nothing
+        if (TurretUpgrades.Current != null && TurretUpgrades.Current.AnyTurret) return false;
         return FirstWaveGate.Current != null && FirstWaveGate.Current.Waiting && PlayerStats.Money - price < CheapestTurret();
     }
 

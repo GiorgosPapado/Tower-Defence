@@ -87,6 +87,8 @@ public class CampaignPlayTests
         Node pad = Object.FindObjectsByType<Node>(FindObjectsSortMode.None).First(n => n.name == "Pad2");
         BuildManager.instance.SelectTurretToBuild(shop.standardTurret);
         BuildManager.instance.BuildTurretOn(pad);
+        TurretUpgrades.Current.Advance(pad, 100f);
+        yield return null;
         Assert.IsFalse(FirstWaveGate.Current.Waiting);
         PlayerStats.Money = last.price;
         Assert.IsTrue(last.TryUnlock(), "no reserve once the first wave is on its way");

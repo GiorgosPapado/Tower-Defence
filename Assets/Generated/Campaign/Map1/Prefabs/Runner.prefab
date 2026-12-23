@@ -421,7 +421,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TowerDefence.Runtime::Enemies
   startSpeed: 15
   speed: 0
-  health: 70
+  health: 65
   value: 18
   armor: 0
   distanceToGoal: 0

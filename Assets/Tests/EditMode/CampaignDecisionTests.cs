@@ -32,7 +32,7 @@ public class CampaignDecisionTests
     [TestCase(0, 0)]
     public void Sell_Value_Is_70_Percent_Rounded_Down(int spent, int expected)
     {
-        Assert.AreEqual(expected, TurretUpgrades.SellValue(spent));
+        Assert.AreEqual(expected, TurretRules.SellValue(spent, 1f));
     }
 
     [Test]

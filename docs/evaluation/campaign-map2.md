@@ -33,3 +33,29 @@ again moves its `Update` after the other scripts, which shifts spawn timing by a
 comparison is that close: "upgrades only" now ends with 6 lives instead of 5 and ties "build + upgrade" (6), so
 `CampaignBalanceTests.Build_Plus_Upgrade_Beats_...` fails. With the wait removed it passes (5 against 6).
 About twenty other mixes tried at the same cap also ended with 6 lives or fewer. Map1 was not retuned.
+
+## Build and upgrade time (gameplay phase 1)
+
+With build and upgrade time the stated winning build above loses at wave 9 on every seed, because the early upgrade
+of pad 8 takes its only strong turret offline. No map or turret number was retuned. The stated build changed:
+
+- Old: S2 S5 L8 G8 M9, clear 6, L6, clear 7, L7, M1, L4, G6 G7 G9
+- New: S2 S5 L8 L9, clear 6, L6, clear 7, L7, M1, L4, G8 G6 G7 G9
+
+| Build | Seeds 1, 2, 3 |
+|---|---|
+| New stated build | wins with 7, 6, 6 lives |
+| South arm only | loses (wave 5) |
+| North arm only | loses (wave 5) |
+
+## Raider and turret health (gameplay phase 2)
+
+Map2 waves 4, 6, 8, 9 and 10 each add one Raider (160 hp, speed 5.5, reward $30; range 7, 2 s charge, 40 damage, at
+most every 4 s), entering south, north, south, south, north. Other numbers and the stated orders are unchanged; Map2 has
+its own enemy list with the pre-retune health. No repairs in the scripted orders.
+
+| Build | Seeds 1, 2, 3 |
+|---|---|
+| Stated build (lives left) | wins with 6, 6, 6 (was 7, 6, 6) |
+| South arm only | loses (wave 5) |
+| North arm only | loses (wave 5) |

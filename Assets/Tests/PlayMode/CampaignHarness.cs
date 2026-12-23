@@ -28,11 +28,14 @@ public static class CampaignHarness
         public string trace = "";   // lives and money at the start of each wave
         public int[] built = new int[3];
         public int upgrades;
+        /// <summary>The die results of the run, "wave:Face".</summary>
+        public string dice = "";
+        public int seed;
         public override string ToString()
         {
             return "win=" + win + " lives=" + lives + " wave=" + wavesReached + " spent=" + spent + " leaks=" + leaks
                 + " kills=" + kills + " built=[" + string.Join(",", built) + "] upgrades=" + upgrades + " orders=" + ordersDone + " t=" + seconds.ToString("F0")
-                + (hitCap ? " CAP" : "") + " trace[" + trace + "]";
+                + " dice[" + dice + "]" + (hitCap ? " CAP" : "") + " trace[" + trace + "]";
         }
     }
 
@@ -46,6 +49,10 @@ public static class CampaignHarness
         public int money;
         /// <summary>Above zero: total spending is capped; an order that would pass the cap (or whose pad stayed empty) is skipped.</summary>
         public int budget;
+        /// <summary>Dice are off unless a run seed or a forced face is given.</summary>
+        public int? diceSeed;
+        /// <summary>Every throw shows this face.</summary>
+        public DiceFace? face;
     }
 
     private static int budgetCap;
@@ -59,6 +66,7 @@ public static class CampaignHarness
     public static void Restore()
     {
         SimClock.ForceRestore();
+        DicePanel.ResetTestSettings();
         Difficulty.Reset();
         Time.timeScale = 1f;
     }
@@ -76,6 +84,9 @@ public static class CampaignHarness
         try
         {
             Difficulty.HealthMultiplier = 1f + Difficulty.RelativeJitterFromSeed(seed, options.jitter);
+            DicePanel.Off = options.diceSeed == null && options.face == null;
+            DicePanel.FixedSeed = options.diceSeed;
+            DicePanel.ForcedFace = options.face;
             SimClock.Begin(SimClock.DefaultCaptureDeltaTime, 0f);   // no game time passes until the scene is ready
             yield return SceneManager.LoadSceneAsync(scene);
             yield return null;
@@ -99,6 +110,11 @@ public static class CampaignHarness
                 yield return null;
             }
             outcome.ordersDone = next;
+            if (DicePanel.Current != null)
+            {
+                outcome.dice = string.Join(" ", DicePanel.Current.History);
+                outcome.seed = DicePanel.Current.Seed;
+            }
             outcome.hitCap = !GameManager.gameEnded;
             outcome.lives = Mathf.Max(0, PlayerStats.Lives);
             outcome.wavesReached = spawner.WaveNumber;
@@ -110,6 +126,7 @@ public static class CampaignHarness
             GameEvents.EnemyKilled -= onKill;
             GameEvents.WaveStarted -= onWave;
             budgetCap = 0;
+            DicePanel.ResetTestSettings();
             SimClock.End();
             Difficulty.Reset();
         }
@@ -124,6 +141,7 @@ public static class CampaignHarness
         Node node = pads["Pad" + o.pad];
         if (o.kind == 'G')   // upgrade the turret on the pad one level
         {
+            if (TurretUpgrades.Current.Get(node) == null) return true;   // destroyed
             int cost = TurretUpgrades.Current.NextCost(node);
             if (budgetCap > 0 && (cost == 0 || outcome.spent + cost > budgetCap)) return true;   // over budget or nothing to upgrade
             if (cost == 0 || !TurretUpgrades.Current.TryUpgrade(node)) return false;
