@@ -101,6 +101,26 @@ public class Map2Tests
         Assert.IsFalse(MapDefinition.Map1.waves.SelectMany(w => w).Any(g => AttackPreview.HitsTurrets(g.enemy)), "none on Map1");
     }
 
+    [Test]
+    public void New_Robots_Carry_Their_Numbers_And_Wait_For_Their_First_Map()
+    {
+        string[] fights = Map2.waves.SelectMany(w => w).Select(g => g.enemy).ToArray();
+        foreach (RobotSpec robot in new[] { RobotSpec.Medic, RobotSpec.Splitter, RobotSpec.SiegeWalker })
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(Map2.assetFolder + "/Prefabs/" + robot.Name + ".prefab");
+            var enemy = prefab.GetComponent<Enemies>();
+            Assert.AreEqual(robot.Health, enemy.health, robot.Name);
+            Assert.AreEqual(robot.Speed, enemy.startSpeed, robot.Name);
+            Assert.AreEqual(robot.Armor, enemy.armor, robot.Name);
+            Assert.AreEqual(robot.Reward, enemy.value, robot.Name);
+            Assert.AreEqual(robot == RobotSpec.Medic, prefab.GetComponent<HealAura>() != null, robot.Name);
+            Assert.AreEqual(robot == RobotSpec.Splitter, prefab.GetComponent<SplitOnDeath>() != null, robot.Name);
+            Assert.AreEqual(robot == RobotSpec.SiegeWalker, prefab.GetComponent<TurretAttacker>() != null, robot.Name);
+            Assert.AreEqual(robot.FirstMap == Map2.id, fights.Contains(robot.Name), robot.Name + " in Map2's waves");
+            Assert.IsFalse(MapDefinition.Map1.enemies.Any(e => e.name == robot.Name), robot.Name + " on Map1");
+        }
+    }
+
     [TestCase(true, 10, 3)]
     [TestCase(true, 9, 2)]
     [TestCase(true, 5, 2)]

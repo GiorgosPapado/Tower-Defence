@@ -12,7 +12,30 @@ public class RouteMovement : MonoBehaviour
     private RouteSet.Route route;
     private int next;
 
+    // set only while Continue creates a robot
+    private static SpawnState<WaveModifier>? inherited;
+    private bool continued;
+
     public string RouteName { get { return route != null ? route.name : ""; } }
+
+    /// <summary>Where this robot is on its route and what its wave did to it.</summary>
+    public SpawnState<WaveModifier> State()
+    {
+        Vector3 at = transform.position;
+        WaveModifier modifier = TryGetComponent(out WaveEffect effect) ? effect.Modifier : WaveModifier.None;
+        return new SpawnState<WaveModifier>(route.name, next, at.x, at.y, at.z, modifier);
+    }
+
+    /// <summary>A robot that goes on from another's state: it takes no route from the wave's queue and no new dice effect.</summary>
+    public static RouteMovement Continue(Transform prefab, SpawnState<WaveModifier> state)
+    {
+        inherited = state;
+        Transform robot;
+        try { robot = Instantiate(prefab, new Vector3(state.X, state.Y, state.Z), Quaternion.identity); }
+        finally { inherited = null; }
+        WaveEffect.Apply(robot.GetComponent<Enemies>(), state.Modifier);
+        return robot.GetComponent<RouteMovement>();
+    }
 
     private void Awake()
     {
@@ -22,6 +45,14 @@ public class RouteMovement : MonoBehaviour
         {
             Debug.LogError("RouteMovement needs a RouteSet in the scene");
             enabled = false;
+            return;
+        }
+        if (inherited.HasValue)
+        {
+            continued = true;
+            route = set.Find(inherited.Value.Route);
+            next = inherited.Value.NextPoint;
+            enemy.distanceToGoal = route.Remaining(transform.position, next);
             return;
         }
         route = set.Claim();
@@ -34,7 +65,7 @@ public class RouteMovement : MonoBehaviour
     // after every Awake, so the wave die changes the robot's final numbers
     private void Start()
     {
-        if (DicePanel.Current != null) DicePanel.Current.Apply(enemy);
+        if (!continued && DicePanel.Current != null) DicePanel.Current.Apply(enemy);
     }
 
     private void Update()

@@ -44,6 +44,8 @@ public static class SceneBuilder
         // kept so the campaign can build upgraded versions of the same turrets
         public Material steel, dark, orange, cyan, beam;
         public GameObject impact, blast;
+        /// <summary>Every campaign turret with its level prefabs; each map takes the ones it offers (MapUnlocks).</summary>
+        public TurretUpgrades.Track[] tracks;
     }
 
     [MenuItem("TowerDefence/Build Scene")]
@@ -55,6 +57,7 @@ public static class SceneBuilder
         foreach (MapDefinition def in MapDefinition.All.Where(m => m.isCampaign))
             foreach (string f in new[] { "", "/Materials", "/Prefabs", "/Waves" })
                 Directory.CreateDirectory(def.assetFolder + f);
+        foreach (string f in new[] { "/Materials", "/Prefabs" }) Directory.CreateDirectory(MapDefinition.SharedFolder + f);
         AssetDatabase.Refresh();
         ArtAssembler.EnsurePipeline();
         ArtLibrary.Prepare();
@@ -69,6 +72,7 @@ public static class SceneBuilder
             new EditorBuildSettingsScene(TitleBuilder.ScenePath, true),   // index 0: the player starts here
             new EditorBuildSettingsScene(MapDefinition.Classic.scene, true),
         };
+        kit.tracks = MakeTracks(kit);
         string campaign = "";
         foreach (MapDefinition def in MapDefinition.All.Where(m => m.isCampaign))
         {
@@ -130,7 +134,8 @@ public static class SceneBuilder
         // --- enemies and waves
         var prefabs = new Dictionary<string, Transform>();
         foreach (MapDefinition.EnemySpec e in def.enemies)
-            prefabs[e.name] = MakeEnemy(e, Mat(e.name, e.colour), def.isCampaign);
+            prefabs[e.name] = MakeEnemy(e, Mat(e.name, e.colour), def.isCampaign,
+                prefabs.TryGetValue(SplitRules.ChildName, out Transform child) ? child : null);
         var waves = new List<WaveDefinition>();
         for (int i = 0; i < def.waves.Length; i++)
             waves.Add(Wave(i + 1, def.waves[i].Select(g => G(prefabs[g.enemy], g.count, g.interval, g.delay)).ToArray()));
@@ -218,7 +223,7 @@ public static class SceneBuilder
         {
             gm.AddComponent<CampaignRules>().mapId = def.id;
             upgrades = gm.AddComponent<TurretUpgrades>();
-            upgrades.tracks = MakeTracks(kit);
+            upgrades.tracks = MapUnlocks.For(def.id).Select(k => kit.tracks.First(t => t.kind == k)).ToArray();
             callBonus = gm.AddComponent<WaveCallBonus>();
             callBonus.spawner = spawner;
         }
@@ -229,6 +234,19 @@ public static class SceneBuilder
         shop.standardTurret = Blueprint(shopGo.transform, "Standard", kit.tStd, PriceStd);
         shop.missileLauncher = Blueprint(shopGo.transform, "Missile", kit.tMis, PriceMis);
         shop.LaserLauncher = Blueprint(shopGo.transform, "Laser", kit.tLas, PriceLas);
+        CampaignShop campaignShop = null;
+        if (def.isCampaign)
+        {
+            // the first three blueprints are the shared Shop's
+            var classic = new[] { shop.standardTurret, shop.missileLauncher, shop.LaserLauncher };
+            campaignShop = shopGo.AddComponent<CampaignShop>();
+            campaignShop.items = upgrades.tracks.Select(t => new CampaignShop.Item
+            {
+                kind = t.kind,
+                blueprint = classic.FirstOrDefault(b => b.prefab == t.levels[0])
+                    ?? Blueprint(shopGo.transform, t.name, t.levels[0], t.baseCost),
+            }).ToArray();
+        }
 
         // camera + light
         var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -245,7 +263,7 @@ public static class SceneBuilder
         // the builder AI reads the one static classic path: campaign scenes get none
         BuilderController builderAi = def.isCampaign ? null : gm.AddComponent<BuilderController>();
         UiBuilder.Build(shop, paused, manager, spawner, builderAi, kit.ghostOk, kit.ghostNo, kit.ringMat);
-        if (def.isCampaign) UiBuilder.CampaignPanels(upgrades, callBonus, def, spawner);
+        if (def.isCampaign) UiBuilder.CampaignPanels(upgrades, campaignShop, callBonus, def, spawner);
         AudioForge.Place();
 
         EditorSceneManager.SaveScene(scene, def.scene);
@@ -401,7 +419,7 @@ public static class SceneBuilder
     }
 
     static GameObject MakeTurret(string name, Material body, Material accent, GameObject bullet, float range, float rate,
-        bool laser, int dps, Material beam, int level = 1)
+        bool laser, int dps, Material beam, int level = 1, System.Type field = null)
     {
         var root = new GameObject(level > 1 ? name + "_L" + level : name);
         var head = new GameObject("Head").transform;
@@ -440,6 +458,11 @@ public static class SceneBuilder
             t.damageOverTime = dps;
             t.slowPct = 0.5f;
         }
+        if (field != null)
+        {
+            root.AddComponent(field);
+            t.enabled = false;
+        }
         return Save(root, root.name);
     }
 
@@ -455,9 +478,10 @@ public static class SceneBuilder
         }
     }
 
-    /// <summary>Level prefabs of the three turrets for a campaign map: the same models with stronger numbers (TurretUpgrades holds the factors).</summary>
+    /// <summary>Level prefabs of the campaign turrets, once for all maps: the same models with stronger numbers (TurretUpgrades holds the factors).</summary>
     static TurretUpgrades.Track[] MakeTracks(Kit kit)
     {
+        dir = MapDefinition.SharedFolder;
         var tracks = new List<TurretUpgrades.Track>();
         // name, shop prefab, price, body, accent, bullet colour material, bullet scale, damage, splash, range, rate, laser dps
         var specs = new[]
@@ -485,10 +509,31 @@ public static class SceneBuilder
             tracks.Add(new TurretUpgrades.Track { name = s.name,
                 kind = (CampaignTurret)System.Enum.Parse(typeof(CampaignTurret), s.name), baseCost = s.cost, levels = levels });
         }
+        tracks.Add(NewTrack(kit, CampaignTurret.RepairStation, "RepairTurret", new Color(0.35f, 0.85f, 0.45f), typeof(RepairField)));
+        tracks.Add(NewTrack(kit, CampaignTurret.Railgun, "RailgunTurret", new Color(0.62f, 0.45f, 0.95f)));
+        tracks.Add(NewTrack(kit, CampaignTurret.Frost, "FrostTurret", new Color(0.60f, 0.82f, 0.95f), typeof(SlowField)));
+        dir = Gen;
         return tracks.ToArray();
     }
 
-    static Transform MakeEnemy(MapDefinition.EnemySpec spec, Material m, bool route)
+    /// <summary>The three prefabs of a turret that only the campaign has; its numbers are in TurretStats. A support turret has
+    /// its field instead of a gun: the Turret component stays (range, pads and panel read it) but is off.</summary>
+    static TurretUpgrades.Track NewTrack(Kit kit, CampaignTurret kind, string art, Color colour, System.Type field = null)
+    {
+        TurretStats s = TurretStats.For(kind);
+        Material accent = Mat(art, colour);
+        ArtLibrary.Emit(accent, colour * 0.6f);
+        var levels = new GameObject[TurretUpgrades.MaxLevel];
+        for (int level = 1; level <= levels.Length; level++)
+        {
+            GameObject bullet = field != null ? null : MakeBullet(art.Replace("Turret", "") + "Shot" + (level > 1 ? "_L" + level : ""),
+                accent, 0.5f, (int)s.Damage(level), 0f, kit.impact);
+            levels[level - 1] = MakeTurret(art, kit.dark, accent, bullet, s.Range(level), s.FireRate(level), false, 0, kit.beam, level, field);
+        }
+        return new TurretUpgrades.Track { name = s.Name, kind = kind, baseCost = s.Price, levels = levels };
+    }
+
+    static Transform MakeEnemy(MapDefinition.EnemySpec spec, Material m, bool route, Transform splitChild)
     {
         string name = spec.name;
         float scale = spec.scale;
@@ -498,6 +543,7 @@ public static class SceneBuilder
         go.tag = "Enemy";
         go.GetComponent<Renderer>().sharedMaterial = m;
         ArtAssembler.DressEnemy(go, spec.artRole, scale);
+        if (RobotSpec.For(name) != null) ArtAssembler.DressSpecial(go, name);
         go.transform.localScale = Vector3.one * scale;
         var e = go.AddComponent<Enemies>();
         e.health = spec.hp;
@@ -507,6 +553,9 @@ public static class SceneBuilder
         if (AttackSpec.For(name) != null) MakeAttacker(go, name, scale);
         if (route) go.AddComponent<RouteMovement>();   // campaign: follows its own route, never the static WayPoints
         else go.AddComponent<EnemyMovement>();
+        if (name == RobotSpec.MedicName)
+            go.AddComponent<HealAura>().ring = ArtAssembler.HealRing(go.transform, HealRules.Range / scale, scale).gameObject;
+        if (name == RobotSpec.SplitterName) go.AddComponent<SplitOnDeath>().child = splitChild;
 
         // world-space health bar
         var cgo = new GameObject("HealthBar", typeof(RectTransform), typeof(Canvas));
@@ -544,8 +593,17 @@ public static class SceneBuilder
         return Save(go, name).transform;
     }
 
-    /// <summary>A turret attacker: the robot model repainted red with a gun on its back, and the warning line material.</summary>
+    /// <summary>A turret attacker with its warning line material. The Raider is also repainted red with a gun on its back.</summary>
     static void MakeAttacker(GameObject go, string name, float scale)
+    {
+        Material warning = Mat("AimLine", new Color(1f, 0.18f, 0.12f), "Universal Render Pipeline/Unlit");
+        if (name == AttackSpec.RaiderName) DressRaider(go, name, scale, warning);
+        var attacker = go.AddComponent<TurretAttacker>();
+        attacker.enemyName = name;
+        attacker.warning = warning;
+    }
+
+    static void DressRaider(GameObject go, string name, float scale, Material warning)
     {
         var painted = new Dictionary<Material, Material>();
         foreach (Renderer r in go.transform.Find("Visual").GetComponentsInChildren<Renderer>(true))
@@ -566,12 +624,8 @@ public static class SceneBuilder
             }
             r.sharedMaterials = materials;
         }
-        Material warning = Mat("AimLine", new Color(1f, 0.18f, 0.12f), "Universal Render Pipeline/Unlit");
         Prim(PrimitiveType.Cube, "Gun", go.transform, new Vector3(0f, 1.25f, 0.25f) / scale,
             new Vector3(0.22f, 0.22f, 1.1f) / scale, warning, true);
-        var attacker = go.AddComponent<TurretAttacker>();
-        attacker.enemyName = name;
-        attacker.warning = warning;
     }
 
     static TurretBlueprint Blueprint(Transform parent, string name, GameObject prefab, int cost)

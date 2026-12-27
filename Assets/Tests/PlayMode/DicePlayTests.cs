@@ -74,7 +74,7 @@ public class DicePlayTests
         }
         bool bad = face <= DiceFace.Regeneration;
         Enemies changed = robots[1];
-        Assert.AreEqual(face == DiceFace.Overdrive ? speed * 1.25f : face == DiceFace.ShortCircuit ? speed * 0.9f : speed,
+        Assert.AreEqual(face == DiceFace.Overdrive ? speed * 1.2f : face == DiceFace.ShortCircuit ? speed * 0.9f : speed,
             changed.startSpeed, 0.001f);
         Assert.AreEqual(face == DiceFace.Hardened ? armor + 5f : face == DiceFace.Rust ? 0f : armor, changed.armor);
         Assert.AreEqual(face == DiceFace.Rust ? health * 0.9f : health, changed.health, 0.001f);

@@ -118,10 +118,10 @@ public class BuildTimePlayTests
         panel.Select(pad);
         StringAssert.Contains("offline 3 s", panel.upgradeLabel.text);
         Assert.IsTrue(upgrades.TryUpgrade(pad));
-        Assert.AreEqual(840, PlayerStats.Money, "paid at the start");
+        Assert.AreEqual(830, PlayerStats.Money, "paid at the start");
         yield return null;
         StringAssert.Contains("Offline for", panel.upgradeLabel.text);
-        StringAssert.Contains("Cancel  +$60", panel.sellLabel.text);
+        StringAssert.Contains("Cancel  +$70", panel.sellLabel.text);
         panel.sellButton.onClick.Invoke();
         Assert.AreEqual(900, PlayerStats.Money, "the cancelled upgrade is refunded");
         Assert.IsNotNull(pad.turret, "the old level stays");
@@ -132,9 +132,9 @@ public class BuildTimePlayTests
 
         Assert.IsTrue(upgrades.TryUpgrade(pad));
         upgrades.Advance(pad, 100f);
-        Assert.AreEqual(840, PlayerStats.Money);
-        Assert.AreEqual(160, upgrades.Get(pad).spent);
-        Assert.AreEqual(112, upgrades.SellValueOf(pad));
+        Assert.AreEqual(830, PlayerStats.Money);
+        Assert.AreEqual(170, upgrades.Get(pad).spent);
+        Assert.AreEqual(119, upgrades.SellValueOf(pad));
     }
 
     [UnityTest]

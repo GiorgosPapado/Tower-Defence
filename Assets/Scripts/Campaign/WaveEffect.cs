@@ -19,8 +19,12 @@ public class WaveEffect : MonoBehaviour
         enemy.health = modifier.Health(enemy.health);
         enemy.value = modifier.Reward(enemy.value);
         if (enemy.HealthBar != null) enemy.HealthBar.fillAmount = Mathf.Clamp01(enemy.health / enemy.MaxHealth);
-        TurretAttacker attacker = enemy.GetComponent<TurretAttacker>();
-        if (attacker != null && modifier.PowersOff) attacker.enabled = false;
+        if (modifier.PowersOff)
+        {
+            // the third power, Split, reads the modifier when the robot dies
+            if (enemy.TryGetComponent(out TurretAttacker attacker)) attacker.enabled = false;
+            if (enemy.TryGetComponent(out HealAura heal)) heal.enabled = false;
+        }
 
         var effect = enemy.gameObject.AddComponent<WaveEffect>();
         effect.enemy = enemy;

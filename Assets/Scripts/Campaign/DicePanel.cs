@@ -125,7 +125,7 @@ public class DicePanel : MonoBehaviour
     {
         switch (face)
         {
-            case DiceFace.Overdrive: return "Robots 25% faster.\nKills pay 25% more.";
+            case DiceFace.Overdrive: return "Robots 20% faster.\nKills pay 25% more.";
             case DiceFace.Hardened: return "Robot armour +" + WaveModifier.For(face).ArmorBonus + ".\nKills pay 25% more.";
             case DiceFace.Regeneration: return "Robots heal 3% a second.\nKills pay 25% more.";
             case DiceFace.ShortCircuit: return "Special powers off.\nRobots 10% slower.";

@@ -44,3 +44,16 @@ Measurement note: Chrome slows a tab whose window is covered by another window. 
 `?dpr=0.5` was not needed and not run.
 
 If the frame rate does not change between `?dpr=1` and `?dpr=0.5`, the limit is the CPU (script and physics), not the GPU, and the next pass looks at the per-frame scripts instead of rendering.
+
+## Phone, 2026-12-27
+Samsung SM-S931B, Android 16, Chrome 159, landscape. `build/PortalPerf` of 2026-12-21 served from the laptop over USB, `?perf=1&fast=1&dpr=2`, "Watch the AI play", one run.
+
+| Load to first frame (ms) | Wave 8 mean fps | 1% low fps | Canvas |
+|---|---|---|---|
+| 939 (partly cached) | 60.5 | 54.8 | 1403x436 |
+
+- No crash and no console exception during the run. The run was much shorter than the 10 minutes asked for by the Phase 12 gate.
+- This is a new flagship. The plan asks for a mid-range phone at least 3 years old, so that check stays open.
+- At the default pixel ratio of 1 the menu text cannot be read on this phone; at 2 it can.
+- The very first load, with the screen off, failed with a cut-off `PortalPerf.framework.js.unityweb` (`ERR_CONTENT_LENGTH_MISMATCH`). A reload worked; the cause is not known.
+- Not a real download time, and touch controls were not tested beyond the menu button.

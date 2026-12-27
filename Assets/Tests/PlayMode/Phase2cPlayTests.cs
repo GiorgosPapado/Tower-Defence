@@ -62,10 +62,10 @@ public class Phase2cPlayTests
         return new[] { S(3), S(5), L(4), G(4), G(3), G(5), G(4), G(3), G(5) };
     }
 
-    /// <summary>The stated winning build: both arms, then both rubble pads by the merge, then the shared road.</summary>
+    /// <summary>The stated winning build: both arms and the shared road, early upgrades, then the merge pads.</summary>
     public static Order[] BothArms()
     {
-        return new[] { S(2), S(5), L(8), L(9), U(6), L(6), U(7), L(7), M(1), L(4), G(8), G(6), G(7), G(9) };
+        return new[] { S(2), S(5), L(8), L(9), G(2), G(5), U(6), L(6), G(2), G(5), G(8), G(9), G(6), U(7), L(7), G(7), L(4), M(1) };
     }
 
     private static IEnumerator Run(string label, Order[] orders, bool win)
@@ -88,6 +88,43 @@ public class Phase2cPlayTests
 
     [UnityTest]
     public IEnumerator The_Stated_Build_Covering_Both_Spawns_Wins_Map2() { yield return Run("both", BothArms(), true); }
+
+    /// <summary>
+    /// At Map2's own health, a 2000 cap and dice off, on seeds 1-3 with the spawner held back 0, 1 or 3 frames: a mix of
+    /// building and upgrading ends at least 1.5 lives ahead of the best towers-only and upgrades-only orders found.
+    /// </summary>
+    [UnityTest, Timeout(900000)]
+    public IEnumerator Build_Plus_Upgrade_Beats_Towers_Only_And_Upgrades_Only_On_Map2()
+    {
+        Order[] opener = { S(2), S(5), L(8), L(9) };
+        var orders = new[]
+        {
+            opener.Concat(new[] { S(0), S(3), U(6), L(6), U(7), L(7), L(4) }).ToArray(),
+            opener.Concat(new[] { L(4), U(6), L(6), U(7), L(7), L(1), S(0), S(3) }).ToArray(),
+            opener.Concat(new[] { G(2), G(5), G(2), G(5), G(8), G(9), G(8), G(9) }).ToArray(),
+            opener.Concat(new[] { G(2), G(5), U(6), L(6), G(2), G(5), G(8), G(9), G(6) }).ToArray(),
+        };
+        string[] names = { "towers A", "towers B", "upgrades", "both" };
+        var average = new double[orders.Length];
+        string table = "";
+        for (int b = 0; b < orders.Length; b++)
+        {
+            table += "\n" + names[b] + ":";
+            foreach (int seed in Seeds)
+                foreach (int hold in new[] { 0, 1, 3 })
+                {
+                    Outcome o = null;
+                    yield return Play("Map2", seed, orders[b], new Options { budget = 2000, spawnHoldFrames = hold }, r => o = r);
+                    Assert.IsTrue(o.spent <= 2000 && !o.hitCap, names[b] + ": " + o);
+                    if (names[b] == "both") Assert.IsTrue(o.win, "the mix must win every run: " + o);
+                    average[b] += o.lives / 9.0;
+                    table += " " + o.lives;
+                }
+            table += " average " + average[b].ToString("F2");
+        }
+        Debug.Log("CAMPAIGN2 comparison" + table);
+        for (int b = 0; b < 3; b++) Assert.GreaterOrEqual(average[3] - average[b], 1.5 - 1e-6, "ahead of " + names[b] + table);
+    }
 
     [UnityTest]
     public IEnumerator Every_Enemy_Enters_By_The_Spawn_Its_Wave_Names()

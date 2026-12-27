@@ -70,23 +70,23 @@ public class CampaignDecisionPlayTests
         Assert.AreEqual(100, upgrades.Get(pad2).spent);
 
         Assert.IsTrue(Upgrade(pad2));
-        Assert.AreEqual(840, PlayerStats.Money, "level 2 costs 60");
+        Assert.AreEqual(830, PlayerStats.Money, "level 2 costs 70");
         Assert.AreEqual(2, upgrades.Get(pad2).level);
         StringAssert.StartsWith("StandardTurret_L2", pad2.turret.name);
         Assert.IsTrue(Upgrade(pad2));
-        Assert.AreEqual(750, PlayerStats.Money, "level 3 costs 90");
+        Assert.AreEqual(710, PlayerStats.Money, "level 3 costs 120");
         StringAssert.StartsWith("StandardTurret_L3", pad2.turret.name);
         Assert.IsFalse(upgrades.TryUpgrade(pad2), "no level 4");
-        Assert.AreEqual(750, PlayerStats.Money);
-        Assert.AreEqual(250, upgrades.Get(pad2).spent);
+        Assert.AreEqual(710, PlayerStats.Money);
+        Assert.AreEqual(290, upgrades.Get(pad2).spent);
 
         Assert.IsTrue(upgrades.Sell(pad2));
-        Assert.AreEqual(750 + 175, PlayerStats.Money, "70% of the 250 spent");
+        Assert.AreEqual(710 + 203, PlayerStats.Money, "70% of the 290 spent");
         Assert.IsNull(pad2.turret);
         Assert.IsNull(upgrades.Get(pad2));
 
         Build(shop.standardTurret, pad2);
-        Assert.AreEqual(925 - 100, PlayerStats.Money, "a sold pad can be rebuilt");
+        Assert.AreEqual(913 - 100, PlayerStats.Money, "a sold pad can be rebuilt");
         Assert.IsNotNull(pad2.turret.GetComponent<Turret>());
         Assert.AreEqual(1, upgrades.Get(pad2).level);
         Assert.AreEqual(100, upgrades.Get(pad2).spent, "the new turret starts its own tally");
@@ -172,11 +172,11 @@ public class CampaignDecisionPlayTests
         yield return Load();
         PlayerStats.Money = 1000;
         Build(shop.standardTurret, pad2);
-        PlayerStats.Money = 59;
+        PlayerStats.Money = 69;
         Assert.IsFalse(upgrades.TryUpgrade(pad2));
-        Assert.AreEqual(59, PlayerStats.Money);
+        Assert.AreEqual(69, PlayerStats.Money);
         Assert.AreEqual(1, upgrades.Get(pad2).level);
-        PlayerStats.Money = 60;
+        PlayerStats.Money = 70;
         Assert.IsTrue(Upgrade(pad2));
         Assert.AreEqual(0, PlayerStats.Money, "exactly enough");
         Assert.IsFalse(upgrades.TryUpgrade(pad3), "an empty pad has nothing to upgrade");
@@ -198,16 +198,16 @@ public class CampaignDecisionPlayTests
         yield return null;
         Assert.IsTrue(panel.root.activeSelf);
         StringAssert.Contains("LV 1", panel.title.text);
-        StringAssert.Contains("$60", panel.upgradeLabel.text);
+        StringAssert.Contains("$70", panel.upgradeLabel.text);
         StringAssert.Contains("+$70", panel.sellLabel.text);
         StringAssert.Contains("Closest", panel.targetLabel.text);
 
         panel.upgradeButton.onClick.Invoke();
-        Assert.AreEqual(840, PlayerStats.Money);
+        Assert.AreEqual(830, PlayerStats.Money);
         Finish(pad2);
         yield return null;
         StringAssert.Contains("LV 2", panel.title.text);
-        StringAssert.Contains("+$112", panel.sellLabel.text);   // 160 spent
+        StringAssert.Contains("+$119", panel.sellLabel.text);   // 170 spent
 
         panel.targetButton.onClick.Invoke();
         StringAssert.Contains("First", panel.targetLabel.text);
@@ -217,7 +217,7 @@ public class CampaignDecisionPlayTests
         yield return new WaitForSecondsRealtime(1f);   // Sell pauses after a step finishes
         yield return null;
         panel.sellButton.onClick.Invoke();
-        Assert.AreEqual(840 + 112, PlayerStats.Money);
+        Assert.AreEqual(830 + 119, PlayerStats.Money);
         yield return null;
         Assert.IsFalse(panel.root.activeSelf, "closed after selling");
 
